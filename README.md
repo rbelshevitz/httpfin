@@ -88,7 +88,48 @@ Choose the first two modes for a local client test or a dedicated diagnostic
 listener. Choose the Nginx mode to observe the traffic that actually enters an
 existing Nginx-based API edge.
 
-## Quick start: useful deployment
+## Five steps to your first observation
+
+This is the shortest path to a first observation through the Docker stand. It
+does not require Nginx to be installed on the host.
+
+1. If needed, set a password in `.env` next to `docker-compose.yml`:
+
+   ```dotenv
+   HTTPFIN_AUTH_USER=operator
+   HTTPFIN_AUTH_PASSWORD=replace-with-a-long-random-password
+   ```
+
+   If you set a password, add
+   `-u 'operator:replace-with-a-long-random-password'` to the `curl` commands.
+
+2. Start the stand:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+3. Send the first request through the Nginx TLS entry point:
+
+   ```bash
+   curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+     --retry 10 --retry-connrefused \
+     https://inspector.example.test:8443/app/api/catalog
+   ```
+
+4. Open the status page: <https://inspector.example.test:8443/>.
+
+5. Save a report for investigation or an incident ticket:
+
+   ```bash
+   curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+     https://inspector.example.test:8443/api/report > httpfin-report.txt
+   ```
+
+For the full browser and API-client run, continue with the diagnostic polygon
+section below.
+
+## Detailed deployment: useful production mode
 
 Send application traffic through Nginx with the `httpfin` module enabled. Nginx
 remains the data-plane proxy; the Go collector receives observations and serves

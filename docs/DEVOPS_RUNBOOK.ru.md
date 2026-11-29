@@ -9,6 +9,43 @@
 - сопоставить передачу события из Nginx, `/api/ingest` и число записей в журнале доступа;
 - приложить читаемый отчёт к задаче по инциденту.
 
+## Пять шагов до первого наблюдения
+
+Ниже — самый короткий путь к первому наблюдению на воспроизводимом стенде.
+
+1. При необходимости создайте `.env` рядом с `docker-compose.yml` и задайте пароль:
+
+   ```dotenv
+   HTTPFIN_AUTH_USER=operator
+   HTTPFIN_AUTH_PASSWORD=замените-на-длинный-случайный-пароль
+   ```
+
+   Если пароль задан, добавляйте к командам `curl` параметр
+   `-u 'operator:замените-на-длинный-случайный-пароль'`.
+
+2. Запустите стенд:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+3. Отправьте запрос через вход Nginx с TLS:
+
+   ```bash
+   curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+     --retry 10 --retry-connrefused \
+     https://inspector.example.test:8443/app/api/catalog
+   ```
+
+4. Откройте страницу статуса: <https://inspector.example.test:8443/>.
+
+5. Сохраните отчёт:
+
+   ```bash
+   curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+     https://inspector.example.test:8443/api/report > httpfin-report.txt
+   ```
+
 ## Локальный запуск через Docker
 
 При прямом запуске страница статуса и HTTP API доступны на порту `8080`:

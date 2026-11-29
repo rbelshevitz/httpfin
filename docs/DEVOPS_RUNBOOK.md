@@ -9,6 +9,43 @@ Use `httpfin` to inspect the request path at the API edge:
 - compare the Nginx handoff with `/api/ingest` and access-log volume;
 - attach a readable report to an incident ticket.
 
+## Five steps to your first observation
+
+This path starts the reproducible stand and produces the first observation.
+
+1. If needed, create `.env` next to `docker-compose.yml`:
+
+   ```dotenv
+   HTTPFIN_AUTH_USER=operator
+   HTTPFIN_AUTH_PASSWORD=replace-with-a-long-random-password
+   ```
+
+   If you set a password, add
+   `-u 'operator:replace-with-a-long-random-password'` to the `curl` commands.
+
+2. Start the stand:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+3. Send a request through Nginx:
+
+   ```bash
+   curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+     --retry 10 --retry-connrefused \
+     https://inspector.example.test:8443/app/api/catalog
+   ```
+
+4. Open the status page: <https://inspector.example.test:8443/>.
+
+5. Save a report:
+
+   ```bash
+   curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+     https://inspector.example.test:8443/api/report > httpfin-report.txt
+   ```
+
 ## Run the Docker image
 
 With a direct collector run, the status dashboard and HTTP API are available on
