@@ -7,7 +7,7 @@ import (
 )
 
 func TestParseAccessLogNormalizesIngressNginxJSON(t *testing.T) {
-	line := `{"time":"2026-11-29T12:04:05.123Z","remote_addr":"10.0.0.4","proxy_protocol_addr":"203.0.113.8","x_forwarded_for":"203.0.113.8, 10.0.0.4","request_id":"req-17","method":"GET","path":"/v1/orders?token=%5Bredacted%5D","host":"api.example.com","status":502,"request_time":0.842,"bytes_sent":321,"request_proto":"HTTP/2.0","http_user_agent":"curl/8.7.1","namespace":"payments","ingress_name":"api-ingress","service_name":"orders-api","service_port":"8080","proxy_upstream_name":"upstream-payments-orders-api-8080","upstream_addr":"10.42.1.8:8080, 10.42.1.9:8080","upstream_status":"200, 502","upstream_response_time":"0.041, 0.841","ssl_protocol":"TLSv1.3","ssl_server_name":"api.example.com","ssl_alpn_protocol":"h2"}`
+	line := `{"time":"2026-11-29T12:04:05.123Z","remote_addr":"10.0.0.4","proxy_protocol_addr":"203.0.113.8","x_forwarded_for":"203.0.113.8, 10.0.0.4","request_id":"req-17","method":"GET","path":"/v1/orders?token=%5Bredacted%5D","host":"api.example.com","status":502,"request_time":0.842,"request_length":512,"bytes_sent":321,"request_proto":"HTTP/2.0","http_user_agent":"curl/8.7.1","namespace":"payments","ingress_name":"api-ingress","service_name":"orders-api","service_port":"8080","proxy_upstream_name":"upstream-payments-orders-api-8080","upstream_addr":"10.42.1.8:8080, 10.42.1.9:8080","upstream_status":"200, 502","upstream_response_time":"0.041, 0.841","upstream_connect_time":"0.002, 0.003","upstream_header_time":"0.020, 0.800","ssl_protocol":"TLSv1.3","ssl_server_name":"api.example.com","ssl_alpn_protocol":"h2"}`
 	got, err := ParseAccessLog([]byte(line))
 	if err != nil {
 		t.Fatal(err)
@@ -18,7 +18,7 @@ func TestParseAccessLogNormalizesIngressNginxJSON(t *testing.T) {
 	if got.RequestID != "req-17" || got.Namespace != "payments" || got.IngressName != "api-ingress" || got.ServiceName != "orders-api" {
 		t.Fatalf("missing ingress identity: %#v", got)
 	}
-	if got.UpstreamAddr != "10.42.1.9:8080" || got.UpstreamStatus != 502 || got.UpstreamElapsedMS != 841 || got.ElapsedMS != 842 {
+	if got.UpstreamAddr != "10.42.1.9:8080" || got.UpstreamStatus != 502 || got.UpstreamElapsedMS != 841 || got.UpstreamConnectMS != 3 || got.UpstreamHeaderMS != 800 || got.UpstreamRetries != 1 || got.RequestBytes != 512 || got.ElapsedMS != 842 {
 		t.Fatalf("unexpected upstream values: %#v", got)
 	}
 	if got.Status != 502 || got.ObservationPoint != "ingress-access-log" || got.TLSVersion != "TLSv1.3" || got.ALPN != "h2" {

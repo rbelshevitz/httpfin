@@ -397,6 +397,9 @@ ngx_http_httpfin_emit(ngx_http_request_t *r, ngx_http_httpfin_ctx_t *ctx,
     u_char event[httpfin_max_event], *p, *last;
     u_char status[NGX_INT_T_LEN], *status_end;
     ngx_str_t method, uri, host, ua, remote, request_time, bytes_sent,
+              request_length, upstream_addr, upstream_status,
+              upstream_response_time, upstream_connect_time,
+              upstream_header_time,
               protocol, tls_version, sni, alpn, session_id, authorization, cookie,
               content_type, request_id_header, forwarded_for,
               forwarded_proto, sec_ch_ua, sec_ch_ua_mobile,
@@ -426,6 +429,24 @@ ngx_http_httpfin_emit(ngx_http_request_t *r, ngx_http_httpfin_ctx_t *ctx,
     ngx_http_httpfin_get_variable(r, &bytes_sent,
                                   (u_char *) "bytes_sent",
                                   sizeof("bytes_sent") - 1);
+    ngx_http_httpfin_get_variable(r, &request_length,
+                                  (u_char *) "request_length",
+                                  sizeof("request_length") - 1);
+    ngx_http_httpfin_get_variable(r, &upstream_addr,
+                                  (u_char *) "upstream_addr",
+                                  sizeof("upstream_addr") - 1);
+    ngx_http_httpfin_get_variable(r, &upstream_status,
+                                  (u_char *) "upstream_status",
+                                  sizeof("upstream_status") - 1);
+    ngx_http_httpfin_get_variable(r, &upstream_response_time,
+                                  (u_char *) "upstream_response_time",
+                                  sizeof("upstream_response_time") - 1);
+    ngx_http_httpfin_get_variable(r, &upstream_connect_time,
+                                  (u_char *) "upstream_connect_time",
+                                  sizeof("upstream_connect_time") - 1);
+    ngx_http_httpfin_get_variable(r, &upstream_header_time,
+                                  (u_char *) "upstream_header_time",
+                                  sizeof("upstream_header_time") - 1);
     ngx_http_httpfin_get_variable(r, &protocol,
                                   (u_char *) "server_protocol",
                                   sizeof("server_protocol") - 1);
@@ -531,6 +552,30 @@ ngx_http_httpfin_emit(ngx_http_request_t *r, ngx_http_httpfin_ctx_t *ctx,
     }
     HTTPFIN_APPEND_LITERAL("\",\"bytes_sent\":\"");
     if (ngx_http_httpfin_json_string(&p, last, &bytes_sent) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"request_length\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &request_length) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"upstream_addr\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &upstream_addr) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"upstream_status\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &upstream_status) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"upstream_response_time\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &upstream_response_time) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"upstream_connect_time\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &upstream_connect_time) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"upstream_header_time\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &upstream_header_time) != NGX_OK) {
         goto oversize;
     }
     HTTPFIN_APPEND_LITERAL("\",\"protocol\":\"");

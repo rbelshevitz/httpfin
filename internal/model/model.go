@@ -25,6 +25,10 @@ type Connection struct {
 	UpstreamAddr      string            `json:"upstream_addr,omitempty"`
 	UpstreamStatus    int               `json:"upstream_status,omitempty"`
 	UpstreamElapsedMS int64             `json:"upstream_elapsed_ms,omitempty"`
+	UpstreamConnectMS int64             `json:"upstream_connect_ms,omitempty"`
+	UpstreamHeaderMS  int64             `json:"upstream_header_ms,omitempty"`
+	UpstreamRetries   int               `json:"upstream_retries,omitempty"`
+	RequestBytes      int64             `json:"request_bytes,omitempty"`
 	Status            int               `json:"status"`
 	Bytes             int64             `json:"bytes"`
 	UserAgent         string            `json:"user_agent"`

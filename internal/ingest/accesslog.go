@@ -41,6 +41,9 @@ func ParseAccessLog(line []byte) (model.Connection, error) {
 	}
 	requestTime := jsonFloat(fields, "request_time", "request_time_seconds")
 	upstreamTime := jsonFloat(fields, "upstream_response_time", "upstream_response_time_seconds")
+	upstreamConnectTime := jsonFloat(fields, "upstream_connect_time", "upstream_connect_time_seconds")
+	upstreamHeaderTime := jsonFloat(fields, "upstream_header_time", "upstream_header_time_seconds")
+	upstreamAddr := get("upstream_addr")
 	clientIP := get("client_ip", "remote_addr", "proxy_protocol_addr")
 	remoteAddr := get("remote_addr")
 	if clientIP == "" {
@@ -84,11 +87,15 @@ func ParseAccessLog(line []byte) (model.Connection, error) {
 		ServiceName:       get("service_name"),
 		ServicePort:       get("service_port"),
 		UpstreamName:      get("proxy_upstream_name", "upstream_name"),
-		UpstreamAddr:      lastCSV(get("upstream_addr")),
+		UpstreamAddr:      lastCSV(upstreamAddr),
 		UpstreamStatus:    upstreamStatus,
 		UpstreamElapsedMS: secondsToMillis(upstreamTime),
+		UpstreamConnectMS: secondsToMillis(upstreamConnectTime),
+		UpstreamHeaderMS:  secondsToMillis(upstreamHeaderTime),
+		UpstreamRetries:   csvRetries(upstreamAddr),
 		Status:            status,
 		Bytes:             jsonInt64(fields, "bytes_sent", "body_bytes_sent", "upstream_response_length"),
+		RequestBytes:      jsonInt64(fields, "request_length", "request_size"),
 		UserAgent:         get("user_agent", "http_user_agent"),
 		Protocol:          get("protocol", "request_proto", "server_protocol"),
 		TLSVersion:        get("tls_version", "ssl_protocol"),
@@ -166,6 +173,23 @@ func lastCSV(value string) string {
 		}
 	}
 	return ""
+}
+
+func csvRetries(value string) int {
+	if strings.TrimSpace(value) == "" || strings.TrimSpace(value) == "-" {
+		return 0
+	}
+	parts := strings.Split(value, ",")
+	count := 0
+	for _, part := range parts {
+		if strings.TrimSpace(part) != "" && strings.TrimSpace(part) != "-" {
+			count++
+		}
+	}
+	if count > 0 {
+		return count - 1
+	}
+	return 0
 }
 
 func lastStatus(value string) int {

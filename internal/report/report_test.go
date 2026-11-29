@@ -10,7 +10,7 @@ import (
 
 func TestWriteExplainsClientsAndFingerprintChanges(t *testing.T) {
 	rows := []model.Connection{
-		{ID: "new", Timestamp: time.Unix(2, 0).UTC(), ClientIP: "203.0.113.8", Method: "GET", URL: "/v1/data?token=secret&client_secret=also-secret&view=full", Status: 200, Protocol: "HTTP/2", TLSVersion: "TLS 1.3", ALPN: "h2", ClientHelloSig: "hello-new", JA3: "ja3-new", HTTP2Fingerprint: "h2-new", DetectedProfile: "Chrome-like", UserAgent: "Chrome"},
+		{ID: "new", Timestamp: time.Unix(2, 0).UTC(), ClientIP: "203.0.113.8", Method: "GET", URL: "/v1/data?token=secret&client_secret=also-secret&view=full", Status: 200, Protocol: "HTTP/2", TLSVersion: "TLS 1.3", ALPN: "h2", ClientHelloSig: "hello-new", JA3: "ja3-new", HTTP2Fingerprint: "h2-new", DetectedProfile: "Chrome-like", UserAgent: "Chrome", UpstreamAddr: "10.0.0.8:8080", UpstreamStatus: 200, UpstreamElapsedMS: 12, RequestBytes: 244},
 		{ID: "old", Timestamp: time.Unix(1, 0).UTC(), ClientIP: "203.0.113.8", Method: "GET", URL: "/v1/data", Status: 200, Protocol: "HTTP/2", TLSVersion: "TLS 1.2", ALPN: "h2", ClientHelloSig: "hello-old", JA3: "ja3-old", HTTP2Fingerprint: "h2-old", DetectedProfile: "Chrome-like"},
 		{ID: "other", Timestamp: time.Unix(1, 0).UTC(), ClientIP: "198.51.100.5", Method: "GET", URL: "/health", Status: 204, DetectedProfile: "Unknown"},
 	}
@@ -22,6 +22,7 @@ func TestWriteExplainsClientsAndFingerprintChanges(t *testing.T) {
 		"203.0.113.8",
 		"fingerprint_change: tls:TLS 1.2->TLS 1.3",
 		"ja3:ja3-old->ja3-new",
+		"upstream: name=unknown addr=10.0.0.8:8080 status=200 response_ms=12",
 		"%5BREDACTED%5D",
 	} {
 		if !strings.Contains(body, expected) {

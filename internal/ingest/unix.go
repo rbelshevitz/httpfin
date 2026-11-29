@@ -21,22 +21,28 @@ const (
 )
 
 type nginxEvent struct {
-	Version     int               `json:"version"`
-	RequestID   string            `json:"request_id"`
-	Method      string            `json:"method"`
-	URI         string            `json:"uri"`
-	Host        string            `json:"host"`
-	UserAgent   string            `json:"user_agent"`
-	RemoteAddr  string            `json:"remote_addr"`
-	Status      int               `json:"status"`
-	RequestTime string            `json:"request_time"`
-	BytesSent   string            `json:"bytes_sent"`
-	Protocol    string            `json:"protocol"`
-	TLSVersion  string            `json:"tls_version"`
-	SNI         string            `json:"sni"`
-	ALPN        string            `json:"alpn"`
-	SessionID   string            `json:"session_id"`
-	Headers     map[string]string `json:"headers"`
+	Version              int               `json:"version"`
+	RequestID            string            `json:"request_id"`
+	Method               string            `json:"method"`
+	URI                  string            `json:"uri"`
+	Host                 string            `json:"host"`
+	UserAgent            string            `json:"user_agent"`
+	RemoteAddr           string            `json:"remote_addr"`
+	Status               int               `json:"status"`
+	RequestTime          string            `json:"request_time"`
+	BytesSent            string            `json:"bytes_sent"`
+	RequestLength        string            `json:"request_length"`
+	UpstreamAddr         string            `json:"upstream_addr"`
+	UpstreamStatus       string            `json:"upstream_status"`
+	UpstreamResponseTime string            `json:"upstream_response_time"`
+	UpstreamConnectTime  string            `json:"upstream_connect_time"`
+	UpstreamHeaderTime   string            `json:"upstream_header_time"`
+	Protocol             string            `json:"protocol"`
+	TLSVersion           string            `json:"tls_version"`
+	SNI                  string            `json:"sni"`
+	ALPN                 string            `json:"alpn"`
+	SessionID            string            `json:"session_id"`
+	Headers              map[string]string `json:"headers"`
 }
 
 // StartUnixDatagram consumes compact JSON events from an Nginx module.
@@ -131,7 +137,7 @@ func StartUnixDatagramWithCounters(path string, store *model.Store, handler func
 			}
 			headers := safeHeaders(wire.Headers)
 			device := fingerprint.DeviceFromSignals(wire.UserAgent, headers)
-			event := model.Connection{ID: wire.RequestID, Timestamp: time.Now().UTC(), ClientIP: wire.RemoteAddr, Method: wire.Method, URL: wire.URI, Host: wire.Host, Status: wire.Status, ElapsedMS: requestTimeMillis(wire.RequestTime), Bytes: parseBytes(wire.BytesSent), UserAgent: wire.UserAgent, TLSVersion: wire.TLSVersion, SNI: wire.SNI, ALPN: wire.ALPN, ObservationPoint: "nginx-http-module", SessionID: truncateSession(wire.SessionID), DetectedProfile: fingerprint.ProfileFromUA(wire.UserAgent), DeviceClass: device.Class, Platform: device.Platform, DeviceSignal: device.Signal, DeviceConfidence: device.Confidence, UAConsistency: "Unknown", Protocol: valueOr(wire.Protocol, "HTTP"), Headers: headers}
+			event := model.Connection{ID: wire.RequestID, Timestamp: time.Now().UTC(), ClientIP: wire.RemoteAddr, Method: wire.Method, URL: wire.URI, Host: wire.Host, Status: wire.Status, ElapsedMS: requestTimeMillis(wire.RequestTime), Bytes: parseBytes(wire.BytesSent), RequestBytes: parseBytes(wire.RequestLength), UpstreamAddr: lastCSV(wire.UpstreamAddr), UpstreamStatus: lastStatus(wire.UpstreamStatus), UpstreamElapsedMS: requestTimeMillis(lastCSV(wire.UpstreamResponseTime)), UpstreamConnectMS: requestTimeMillis(lastCSV(wire.UpstreamConnectTime)), UpstreamHeaderMS: requestTimeMillis(lastCSV(wire.UpstreamHeaderTime)), UpstreamRetries: csvRetries(wire.UpstreamAddr), UserAgent: wire.UserAgent, TLSVersion: wire.TLSVersion, SNI: wire.SNI, ALPN: wire.ALPN, ObservationPoint: "nginx-http-module", SessionID: truncateSession(wire.SessionID), DetectedProfile: fingerprint.ProfileFromUA(wire.UserAgent), DeviceClass: device.Class, Platform: device.Platform, DeviceSignal: device.Signal, DeviceConfidence: device.Confidence, UAConsistency: "Unknown", Protocol: valueOr(wire.Protocol, "HTTP"), Headers: headers}
 			if event.ID == "" {
 				event.ID = fmt.Sprintf("nginx-%d", n)
 			}
@@ -212,6 +218,9 @@ func validEvent(w nginxEvent) bool {
 		len(w.Host) <= maxField && len(w.UserAgent) <= maxField &&
 		len(w.RemoteAddr) <= maxField && len(w.TLSVersion) <= maxField &&
 		len(w.RequestTime) <= maxField && len(w.BytesSent) <= maxField &&
+		len(w.RequestLength) <= maxField && len(w.UpstreamAddr) <= maxField &&
+		len(w.UpstreamStatus) <= maxField && len(w.UpstreamResponseTime) <= maxField &&
+		len(w.UpstreamConnectTime) <= maxField && len(w.UpstreamHeaderTime) <= maxField &&
 		len(w.Protocol) <= maxField && len(w.SNI) <= maxField &&
 		len(w.ALPN) <= maxField && validHeaders(w.Headers)
 }

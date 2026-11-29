@@ -40,7 +40,7 @@ func TestNginxUnixDatagramFormat(t *testing.T) {
 	}
 	defer conn.Close()
 
-	payload := []byte(`{"version":1,"request_id":"worker-17","method":"GET","uri":"/api/items?q=a%20b","host":"inspector.example.test","user_agent":"curl/8.10.1","remote_addr":"192.0.2.10","status":204,"tls_version":"TLS 1.3","sni":"inspector.example.test","alpn":"h2","session_id":"incident-17","headers":{"authorization":"[present]","x-request-id":"req-17"}}` + "\n")
+	payload := []byte(`{"version":1,"request_id":"worker-17","method":"GET","uri":"/api/items?q=a%20b","host":"inspector.example.test","user_agent":"curl/8.10.1","remote_addr":"192.0.2.10","status":204,"request_length":"512","bytes_sent":"124","upstream_addr":"10.0.0.8:8080, 10.0.0.9:8080","upstream_status":"200, 204","upstream_response_time":"0.041, 0.081","upstream_connect_time":"0.002, 0.003","upstream_header_time":"0.020, 0.060","tls_version":"TLS 1.3","sni":"inspector.example.test","alpn":"h2","session_id":"incident-17","headers":{"authorization":"[present]","x-request-id":"req-17"}}` + "\n")
 	if _, err := conn.Write(payload); err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func TestNginxUnixDatagramFormat(t *testing.T) {
 	if got.ID != "worker-17" || got.Method != "GET" || got.URL != "/api/items?q=a%20b" ||
 		got.ClientIP != "192.0.2.10" || got.Status != 204 || got.UserAgent != "curl/8.10.1" ||
 		got.TLSVersion != "TLS 1.3" || got.SNI != "inspector.example.test" || got.ALPN != "h2" ||
-		got.SessionID != "incident-17" || got.Headers["authorization"] != "[present]" || got.Headers["x-request-id"] != "req-17" {
+		got.SessionID != "incident-17" || got.UpstreamAddr != "10.0.0.9:8080" || got.UpstreamStatus != 204 || got.UpstreamElapsedMS != 81 || got.UpstreamConnectMS != 3 || got.UpstreamHeaderMS != 60 || got.UpstreamRetries != 1 || got.RequestBytes != 512 || got.Headers["authorization"] != "[present]" || got.Headers["x-request-id"] != "req-17" {
 		t.Fatalf("decoded event does not match NGINX format: %+v", got)
 	}
 }

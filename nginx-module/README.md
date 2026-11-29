@@ -179,12 +179,15 @@ not reconstructed from the ordinary HTTP request phase in this module.
 Each datagram is newline-terminated JSON, capped at 4096 bytes:
 
 ```json
-{"version":1,"request_id":"1234-7","method":"GET","uri":"/healthz","host":"example.test","user_agent":"curl/8","remote_addr":"127.0.0.1","status":200,"request_time":"0.003","bytes_sent":"124","protocol":"HTTP/2.0","tls_version":"TLS 1.3","sni":"example.test","alpn":"h2"}
+{"version":1,"request_id":"1234-7","method":"GET","uri":"/healthz","host":"example.test","user_agent":"curl/8","remote_addr":"127.0.0.1","status":200,"request_time":"0.003","request_length":"412","bytes_sent":"124","upstream_addr":"10.0.0.8:8080","upstream_status":"200","upstream_response_time":"0.002","upstream_connect_time":"0.000","upstream_header_time":"0.001","protocol":"HTTP/2.0","tls_version":"TLS 1.3","sni":"example.test","alpn":"h2"}
 ```
 
-`request_time`, `bytes_sent`, and `protocol` are copied from Nginx variables
-`$request_time`, `$bytes_sent`, and `$server_protocol`. They are optional for
-backward compatibility; an empty value means that the variable was unavailable.
+`request_time`, `request_length`, `bytes_sent`, `upstream_addr`,
+`upstream_status`, the upstream timing fields, and `protocol` are copied from
+Nginx variables. They are optional for backward compatibility; an empty value
+means that the variable was unavailable or the request did not use a proxy.
+The Go collector normalizes the last upstream address/status/timing value and
+counts preceding upstream addresses as retries.
 
 The consumer owns the socket lifecycle and should bind it before NGINX workers
 start. The Go collector creates the socket with mode `0660`; set

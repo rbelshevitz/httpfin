@@ -107,6 +107,9 @@ func writeObservation(w interface{ Write([]byte) (int, error) }, c model.Connect
 		unknown(fingerprint.Truncate(c.UserAgent, 96)), unknown(c.DetectedProfile))
 	fmt.Fprintf(w, "  device: class=%s platform=%s signal=%s confidence=%s\n",
 		unknown(c.DeviceClass), unknown(c.Platform), unknown(c.DeviceSignal), unknown(c.DeviceConfidence))
+	fmt.Fprintf(w, "  upstream: name=%s addr=%s status=%d response_ms=%d connect_ms=%d header_ms=%d retries=%d request_bytes=%d\n",
+		unknown(c.UpstreamName), unknown(c.UpstreamAddr), c.UpstreamStatus, c.UpstreamElapsedMS,
+		c.UpstreamConnectMS, c.UpstreamHeaderMS, c.UpstreamRetries, c.RequestBytes)
 	fmt.Fprintf(w, "  fingerprint_change: %s\n", fingerprintChanges(c, previous))
 }
 

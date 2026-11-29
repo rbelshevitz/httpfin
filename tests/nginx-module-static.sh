@@ -37,6 +37,12 @@ grep -Fq 'dropped_error' "$source_file"
 grep -Fq 'ssl_protocol' "$source_file"
 grep -Fq 'ssl_server_name' "$source_file"
 grep -Fq 'ssl_alpn_protocol' "$source_file"
+grep -Fq 'upstream_addr' "$source_file"
+grep -Fq 'upstream_status' "$source_file"
+grep -Fq 'upstream_response_time' "$source_file"
+grep -Fq 'upstream_connect_time' "$source_file"
+grep -Fq 'upstream_header_time' "$source_file"
+grep -Fq 'request_length' "$source_file"
 
 # If an NGINX source tree is supplied, also exercise the real module build.
 # This remains opt-in so static CI does not need a compiler toolchain or
