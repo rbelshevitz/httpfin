@@ -28,6 +28,11 @@ ALPN when available. It does not contain the original ClientHello after TLS
 termination, so standard JA3/JA4 and connection-level HTTP/2 fingerprints are
 not calculated by this path.
 
+The Go collector is not a replacement for the Nginx module in this topology.
+The module captures the request inside Nginx and sends it to Go over the Unix
+socket; Go stores the observation and serves the API, reports, and UI. Without
+the module, Go can still run independently in direct HTTP or HTTPS mode.
+
 ## Direct HTTPS
 
 The Go listener needs a certificate and private key because it terminates TLS:
@@ -45,6 +50,19 @@ only by the service account. The current listener already receives selected
 ClientHello fields through Go's TLS callback and records a local signature, but
 it does not calculate standard JA3/JA4. That is a separate TODO item based on a
 TLS-aware listener.
+
+Command-line flags are also supported. Precedence is: flag, environment
+variable, then default. Run `./httpfin -h` for the complete list. If no
+`-socket` or `httpfin_socket` is set, the collector does not listen for Nginx
+module events.
+
+```bash
+./httpfin \
+  -addr 127.0.0.1:8080 \
+  -tls-addr :8443 \
+  -tls-cert /etc/httpfin/tls/server.crt \
+  -tls-key /etc/httpfin/tls/server.key
+```
 
 ## Nginx termination
 

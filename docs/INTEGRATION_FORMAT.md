@@ -44,8 +44,9 @@ The `.so` alone has no report storage, UI, API or durable queue. If the Go
 socket consumer is absent, the module can only mark the event unavailable or
 drop it; Nginx request processing continues. If only access logs are needed,
 do not load the module. If direct HTTPS observation is sufficient, run the Go
-executable without Nginx. The module + Go pair is the production integration
-path for Nginx termination plus structured analysis.
+executable without Nginx. The module + Go pair is the integration path for
+Nginx TLS termination plus structured analysis. Go is downstream of the module;
+it does not replace it.
 
 ### Who connects to whom
 
@@ -128,6 +129,18 @@ appears only when the caller saves the HTTP response, for example with
 durable retention belongs to access logs or an external storage component.
 
 ## TLS and certificates
+
+The collector accepts either command-line flags or environment variables. The
+precedence is flag, environment variable, then default. Use `./httpfin -h` for
+the complete list. In the Nginx topology, set `-socket` or `httpfin_socket` to
+the same path used by `httpfin_socket` in Nginx; if it is unset, no Nginx events
+are consumed.
+
+```bash
+./httpfin \
+  -addr 127.0.0.1:8080 \
+  -socket /run/httpfin/events.sock
+```
 
 - **Nginx termination:** certificate and key belong to Nginx. Go does not need
   the private key.

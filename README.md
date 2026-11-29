@@ -17,27 +17,6 @@ It turns “works in the browser, fails in the SDK” into a short comparison
 instead of a long argument. Compare browsers, SDKs, proxies, ingress changes,
 and reference traffic from `curl-impersonate` at the same observation point.
 
-## The diagnostic polygon
-
-The included Docker stand is a small, repeatable ingress test polygon. It puts
-several real client types on one side of the same Nginx TLS edge and a
-deterministic mock API on the other. This makes the comparison useful: the
-route, responses and request IDs are held constant while the client-visible
-signals change.
-
-The main overview is the complete client matrix: 30 requests, six client
-types, and the same success, latency, `503` and `429` scenarios. It is the
-most informative screenshot for a README because it shows both coverage and
-the outcome of every probe in one frame.
-
-![Complete httpfin client matrix: 30/30 scenarios through the same ingress](artifacts/httpfin-wow-matrix.png)
-
-The runnable matrix is also available as [HTML](artifacts/httpfin-client-matrix.html).
-The companion status-page capture shows how the same traffic appears inside
-httpfin: observed profiles, statuses, timing and TLS/HTTP details.
-
-![httpfin status page observed at the ingress](artifacts/httpfin-wow-status.png)
-
 ## What httpfin can see
 
 ```mermaid
@@ -135,6 +114,37 @@ go run ./cmd/httpfin
 
 Use HTTPS or a private network for the collector; Basic Auth is not a
 replacement for transport encryption.
+
+### Go collector parameters
+
+The collector accepts command-line flags as well as environment variables.
+Precedence is: command-line flag, environment variable, then default.
+
+```bash
+./httpfin \
+  -addr 127.0.0.1:8080 \
+  -socket /run/httpfin/events.sock \
+  -auth-user operator \
+  -auth-password 'use-a-long-secret'
+```
+
+Run `./httpfin -h` for the complete list. The available parameters are:
+
+| Flag | Environment variable | Default |
+|---|---|---|
+| `-addr` | `httpfin_addr` | `127.0.0.1:8080` |
+| `-tls-addr` | `httpfin_tls_addr` | `:8443` |
+| `-tls-cert` | `httpfin_tls_cert` | HTTPS disabled |
+| `-tls-key` | `httpfin_tls_key` | HTTPS disabled |
+| `-socket` | `httpfin_socket` | not created; required for the Nginx module |
+| `-auth-user` | `httpfin_auth_user` | authentication disabled |
+| `-auth-password` | `httpfin_auth_password` | authentication disabled |
+| `-demo` | `httpfin_demo=1` | disabled |
+| `-test-endpoint` | `httpfin_test_endpoint=1` | disabled |
+
+Prefer an environment variable, a systemd environment file, or a Docker secret
+for passwords. A password passed as a command-line argument may be visible in
+process listings and startup logs.
 
 The variable names are `httpfin_auth_user` and `httpfin_auth_password`. For
 Docker Compose, put the values in a local `.env` file next to
@@ -414,6 +424,25 @@ business application.
 Nginx accepts HTTPS on `8443`, sends events to Go over a Unix socket, and
 proxies `/app/` requests to the built-in mock API at `127.0.0.1:9000`. The
 httpfin status dashboard and API remain available on the other routes.
+
+### The diagnostic polygon
+
+The included Docker stand is a small, repeatable ingress test polygon. It puts
+several real client types on one side of the same Nginx TLS edge and a
+deterministic mock API on the other. The route, responses and request IDs stay
+fixed while the client-visible signals change.
+
+The main overview is the complete client matrix: 30 requests, six client
+types, and the same success, latency, `503` and `429` scenarios. It shows both
+coverage and the outcome of every probe in one frame.
+
+![Complete httpfin client matrix: 30/30 scenarios through the same ingress](artifacts/httpfin-wow-matrix.png)
+
+The runnable matrix is also available as [HTML](artifacts/httpfin-client-matrix.html).
+The companion status-page capture shows how the same traffic appears inside
+httpfin: observed profiles, statuses, timing and TLS/HTTP details.
+
+![httpfin status page observed at the ingress](artifacts/httpfin-wow-status.png)
 
 This verifies TLS termination, the Nginx module, event delivery, an application
 request, and reporting. Try it immediately after startup:
