@@ -41,6 +41,17 @@ async function browserRun(name, browserType, launchOptions = {}, contextOptions 
   }
 }
 
+function showcaseRequest(name, userAgent) {
+  const requestID = `showcase-${name}`;
+  try {
+    execFileSync('curl', ['-ksS', '--http2', '-o', '/dev/null', '-w', '%{http_code}',
+      '-A', userAgent, '-H', `X-Request-ID: ${requestID}`, `${target}/app/api/catalog`], { encoding: 'utf8' });
+  } catch {
+    // The showcase is for the status-page frame; the full matrix already owns
+    // pass/fail accounting for every HTTP response class.
+  }
+}
+
 function curlRun() {
   for (const [scenario, path] of scenarios) {
     const requestID = `lab-curl-${scenario}`;
@@ -111,6 +122,16 @@ await browserRun('ipad-safari-emulated', webkit, {}, {
   isMobile: true,
   hasTouch: true,
 });
+
+// Keep a representative tail in the bounded status-page window. Without this
+// tail, the last browser (iPad) can hide the other client classes in README
+// screenshots even though the matrix exercised them successfully.
+showcaseRequest('curl-bot', 'curl/8.10.1');
+showcaseRequest('postman-bot', 'PostmanRuntime/7.43.0');
+showcaseRequest('android-pixel', 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36');
+showcaseRequest('iphone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1');
+showcaseRequest('ipad', 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1');
+
 writeFileSync(`${artifactDir}/httpfin-client-matrix.html`, reportHTML());
 
 const browser = await chromium.launch({ headless: true });
