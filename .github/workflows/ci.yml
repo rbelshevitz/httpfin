@@ -50,8 +50,10 @@ jobs:
       - name: Build collector
         run: go build ./cmd/httpfin
 
-      - name: Validate JSON configuration
-        run: python3 -m json.tool configs/baseline.example.json >/dev/null
+      - name: Validate JSON fixtures
+        run: |
+          python3 -m json.tool client-lab/package.json >/dev/null
+          python3 -m json.tool client-lab/postman/httpfin.postman_collection.json >/dev/null
 
       - name: Check Nginx module source
         run: ./tests/nginx-module-static.sh
