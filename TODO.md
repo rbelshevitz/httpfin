@@ -11,7 +11,7 @@ HTML status page, TLS/HTTP modes, Docker smoke path, and documentation.
   datagram overflow, stopped or slow collector, recovery, and request latency.
   The container smoke already covers bounded load, a paused collector, and
   storage recovery; full stress and overflow characterization remain.
-- [ ] Add upstream context to Nginx events: upstream address and status,
+- [x] Add upstream context to Nginx events: upstream address and status,
   connect/header/response timing, request size, and retry information when the
   corresponding Nginx variables are available.
 - [ ] Add semantic comparison for two saved reports. Compare normalized
@@ -24,8 +24,10 @@ HTML status page, TLS/HTTP modes, Docker smoke path, and documentation.
 
 ### Medium
 
-- [ ] Expose collector metrics for Prometheus: `received`, `decoded`,
+- [ ] Expose collector health metrics for Prometheus: `received`, `decoded`,
   `stored`, `dropped`, handoff errors, store size, uptime, and ingest health.
+  Keep this as an operational `/metrics` surface; never use client identity,
+  User-Agent, route, or profile as metric labels.
 - [ ] Capture `traceparent` and `tracestate` as bounded correlation fields;
   never treat them as secrets or use them as metric labels.
 - [ ] Add an explicit allowlist and redaction policy for selected request and
