@@ -94,6 +94,8 @@ Send application traffic through Nginx with the `httpfin` module enabled. Nginx
 remains the data-plane proxy; the Go collector receives observations and serves
 the UI and reports.
 
+### Run with environment variables
+
 In the first terminal, start the collector on a private address:
 
 ```bash
@@ -115,32 +117,20 @@ go run ./cmd/httpfin
 Use HTTPS or a private network for the collector; Basic Auth is not a
 replacement for transport encryption.
 
-### Go collector parameters
+The environment variables are convenient for Docker Compose, systemd, and
+secrets. Available variables:
 
-The collector accepts command-line flags as well as environment variables.
-Precedence is: command-line flag, environment variable, then default.
-
-```bash
-./httpfin \
-  -addr 127.0.0.1:8080 \
-  -socket /run/httpfin/events.sock \
-  -auth-user operator \
-  -auth-password 'use-a-long-secret'
-```
-
-Run `./httpfin -h` for the complete list. The available parameters are:
-
-| Flag | Environment variable | Default |
-|---|---|---|
-| `-addr` | `httpfin_addr` | `127.0.0.1:8080` |
-| `-tls-addr` | `httpfin_tls_addr` | `:8443` |
-| `-tls-cert` | `httpfin_tls_cert` | HTTPS disabled |
-| `-tls-key` | `httpfin_tls_key` | HTTPS disabled |
-| `-socket` | `httpfin_socket` | not created; required for the Nginx module |
-| `-auth-user` | `httpfin_auth_user` | authentication disabled |
-| `-auth-password` | `httpfin_auth_password` | authentication disabled |
-| `-demo` | `httpfin_demo=1` | disabled |
-| `-test-endpoint` | `httpfin_test_endpoint=1` | disabled |
+| Variable | Default |
+|---|---|
+| `httpfin_addr` | `127.0.0.1:8080` |
+| `httpfin_tls_addr` | `:8443` |
+| `httpfin_tls_cert` | HTTPS disabled |
+| `httpfin_tls_key` | HTTPS disabled |
+| `httpfin_socket` | not created; required for the Nginx module |
+| `httpfin_auth_user` | authentication disabled |
+| `httpfin_auth_password` | authentication disabled |
+| `httpfin_demo` | disabled; set to `1` to enable |
+| `httpfin_test_endpoint` | disabled; set to `1` to enable |
 
 Prefer an environment variable, a systemd environment file, or a Docker secret
 for passwords. A password passed as a command-line argument may be visible in
@@ -160,6 +150,35 @@ Then start the container normally:
 ```bash
 docker compose up -d --build
 ```
+
+### Run with command-line flags
+
+Command-line flags are convenient for one-off runs and systemd units. Their
+precedence is: flag, environment variable, then default.
+
+```bash
+./httpfin \
+  -addr 127.0.0.1:8080 \
+  -socket /run/httpfin/events.sock \
+  -auth-user operator \
+  -auth-password 'use-a-long-secret'
+```
+
+Run `./httpfin -h` for the complete list. The available flags are:
+
+#### Available flags
+
+| Flag | Default |
+|---|---|
+| `-addr` | `127.0.0.1:8080` |
+| `-tls-addr` | `:8443` |
+| `-tls-cert` | HTTPS disabled |
+| `-tls-key` | HTTPS disabled |
+| `-socket` | not created; required for the Nginx module |
+| `-auth-user` | authentication disabled |
+| `-auth-password` | authentication disabled |
+| `-demo` | disabled |
+| `-test-endpoint` | disabled |
 
 Check the protected API with:
 
