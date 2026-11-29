@@ -22,7 +22,8 @@ func requestLogger(next http.Handler, store *model.Store, tracker *diagnostic.Tr
 			return
 		}
 		ua := r.UserAgent()
-		c := model.Connection{ID: fmt.Sprintf("http-%d", time.Now().UnixNano()), Timestamp: started.UTC(), ElapsedMS: time.Since(started).Milliseconds(), ClientIP: fingerprint.ClientIP(r), Method: r.Method, URL: r.URL.RequestURI(), Host: r.Host, Status: recorder.status, Bytes: int64(recorder.bytes), UserAgent: ua, Protocol: r.Proto, ObservationPoint: "go-http", SessionID: diagnostic.SessionID(r.Header), DetectedProfile: fingerprint.ProfileFromUA(ua), UAConsistency: "Unknown", Headers: diagnostic.Headers(r.Header)}
+		device := fingerprint.DeviceFromRequest(ua, r.Header)
+		c := model.Connection{ID: fmt.Sprintf("http-%d", time.Now().UnixNano()), Timestamp: started.UTC(), ElapsedMS: time.Since(started).Milliseconds(), ClientIP: fingerprint.ClientIP(r), Method: r.Method, URL: r.URL.RequestURI(), Host: r.Host, Status: recorder.status, Bytes: int64(recorder.bytes), UserAgent: ua, Protocol: r.Proto, ObservationPoint: "go-http", SessionID: diagnostic.SessionID(r.Header), DetectedProfile: fingerprint.ProfileFromUA(ua), DeviceClass: device.Class, Platform: device.Platform, DeviceSignal: device.Signal, DeviceConfidence: device.Confidence, UAConsistency: "Unknown", Headers: diagnostic.Headers(r.Header)}
 		tracker.Apply(&c)
 		store.Add(c)
 	})
@@ -33,7 +34,8 @@ func NewTLSHandler(next http.Handler, store *model.Store, observer *tlsinspect.O
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
 		ua := r.UserAgent()
-		c := model.Connection{ID: fmt.Sprintf("tls-%d", time.Now().UnixNano()), Timestamp: started.UTC(), ClientIP: fingerprint.ClientIP(r), Method: r.Method, URL: r.URL.RequestURI(), Host: r.Host, UserAgent: ua, Protocol: r.Proto, ObservationPoint: "go-tls", SessionID: diagnostic.SessionID(r.Header), DetectedProfile: fingerprint.ProfileFromUA(ua), UAConsistency: "Unknown", Headers: diagnostic.Headers(r.Header)}
+		device := fingerprint.DeviceFromRequest(ua, r.Header)
+		c := model.Connection{ID: fmt.Sprintf("tls-%d", time.Now().UnixNano()), Timestamp: started.UTC(), ClientIP: fingerprint.ClientIP(r), Method: r.Method, URL: r.URL.RequestURI(), Host: r.Host, UserAgent: ua, Protocol: r.Proto, ObservationPoint: "go-tls", SessionID: diagnostic.SessionID(r.Header), DetectedProfile: fingerprint.ProfileFromUA(ua), DeviceClass: device.Class, Platform: device.Platform, DeviceSignal: device.Signal, DeviceConfidence: device.Confidence, UAConsistency: "Unknown", Headers: diagnostic.Headers(r.Header)}
 		if r.TLS != nil {
 			c.TLSVersion = fingerprint.TLSVersionName(r.TLS.Version)
 			c.ALPN = r.TLS.NegotiatedProtocol

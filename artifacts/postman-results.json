@@ -2,7 +2,7 @@
   "collection": {
     "item": [
       {
-        "id": "595d93ce-208f-4215-9114-993b4fe61885",
+        "id": "b31c6b0e-cb18-4a92-b2f1-37d29a0b2454",
         "name": "catalog",
         "request": {
           "url": {
@@ -29,7 +29,7 @@
         "event": []
       },
       {
-        "id": "7e9d963b-d6bb-4f87-94f4-e71118267f93",
+        "id": "dbea654f-a464-49e2-9af6-3b79501dc617",
         "name": "slow",
         "request": {
           "url": {
@@ -61,7 +61,7 @@
         "event": []
       },
       {
-        "id": "0646b3f2-4961-460c-8971-d3066a617735",
+        "id": "77465aa6-1be0-4a9f-84b5-b954265e7162",
         "name": "error-503",
         "request": {
           "url": {
@@ -93,7 +93,7 @@
         "event": []
       },
       {
-        "id": "50ebf82e-f37d-46c7-b770-eb3538da97e9",
+        "id": "afa43ab6-659b-42eb-9346-a74bd8a22b88",
         "name": "rate-limit",
         "request": {
           "url": {
@@ -120,7 +120,7 @@
         "event": []
       },
       {
-        "id": "a0f6bc82-c279-410a-a117-59cc49bae6fa",
+        "id": "6e5d55fa-2027-4a4e-8c48-4b875fbefb83",
         "name": "echo",
         "request": {
           "url": {
@@ -156,13 +156,13 @@
       }
     ],
     "info": {
-      "_postman_id": "1b0b58b9-1029-4237-be02-6676374035f5",
+      "_postman_id": "16aef93a-e629-48c9-b747-c1d4f5548df7",
       "name": "httpfin demo client matrix",
       "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     }
   },
   "environment": {
-    "id": "9e60b2a6-43ed-4c1d-8a0c-8b2618b3f64c",
+    "id": "241f6995-2098-484e-870b-b7ad833dfc3a",
     "values": [
       {
         "type": "any",
@@ -172,7 +172,7 @@
     ]
   },
   "globals": {
-    "id": "663dd831-f395-4f28-a55c-a8c03773cab8",
+    "id": "b0ab0f48-2088-41a9-9d55-a709f54ff375",
     "values": []
   },
   "run": {
@@ -224,10 +224,10 @@
       }
     },
     "timings": {
-      "responseAverage": 53.2,
-      "responseMin": 12,
-      "responseMax": 188,
-      "responseSd": 68.23019859270528,
+      "responseAverage": 49.4,
+      "responseMin": 3,
+      "responseMax": 184,
+      "responseSd": 70.13871969176512,
       "dnsAverage": 0,
       "dnsMin": 0,
       "dnsMax": 0,
@@ -236,8 +236,8 @@
       "firstByteMin": 0,
       "firstByteMax": 0,
       "firstByteSd": 0,
-      "started": 1795958921972,
-      "completed": 1795958922319
+      "started": 1795964564868,
+      "completed": 1795964565172
     },
     "executions": [
       {
@@ -250,11 +250,11 @@
           "eof": false,
           "bof": true,
           "cr": false,
-          "ref": "cc349a13-7498-46bc-9fbd-26f8ae39a20e",
-          "httpRequestId": "b3fee69a-2c02-4060-935e-8dd4b805f7c9"
+          "ref": "b766f747-7b58-4863-8126-a64fbd3492e5",
+          "httpRequestId": "5818b5db-e80b-49cf-b257-a95069a6393b"
         },
         "item": {
-          "id": "595d93ce-208f-4215-9114-993b4fe61885",
+          "id": "b31c6b0e-cb18-4a92-b2f1-37d29a0b2454",
           "name": "catalog",
           "request": {
             "url": {
@@ -319,7 +319,7 @@
             },
             {
               "key": "Postman-Token",
-              "value": "a6be9a69-c93c-4688-9ac3-ad5ad4760ce0",
+              "value": "fda36b43-3342-49ae-bf28-5fe73c89572d",
               "system": true
             },
             {
@@ -341,7 +341,7 @@
           "method": "GET"
         },
         "response": {
-          "id": "2093afe4-0eee-4fee-ade9-51217b13cddb",
+          "id": "b7cf0b8f-c975-4e53-89e5-e93c939628f4",
           "status": "OK",
           "code": 200,
           "header": [
@@ -351,7 +351,7 @@
             },
             {
               "key": "Date",
-              "value": "Sun, 29 Nov 2026 13:28:42 GMT"
+              "value": "Sun, 29 Nov 2026 15:02:44 GMT"
             },
             {
               "key": "Content-Type",
@@ -368,6 +368,10 @@
             {
               "key": "X-Mock-Api",
               "value": "httpfin"
+            },
+            {
+              "key": "Accept-CH",
+              "value": "Sec-CH-UA-Model, Sec-CH-UA-Form-Factors"
             }
           ],
           "stream": {
@@ -440,22 +444,22 @@
             ]
           },
           "cookie": [],
-          "responseTime": 40,
+          "responseTime": 54,
           "responseSize": 64
         },
-        "id": "595d93ce-208f-4215-9114-993b4fe61885"
+        "id": "b31c6b0e-cb18-4a92-b2f1-37d29a0b2454"
       },
       {
         "cursor": {
-          "ref": "a33d5e96-441f-42f8-b8b7-c49f17aacdab",
+          "ref": "8d1448d6-827b-4954-a421-0132ab379fb6",
           "length": 5,
           "cycles": 1,
           "position": 1,
           "iteration": 0,
-          "httpRequestId": "a1bdf1aa-b5f3-4903-b645-c74a80d0c62d"
+          "httpRequestId": "502f606d-7570-4c30-9874-7b621e10470f"
         },
         "item": {
-          "id": "7e9d963b-d6bb-4f87-94f4-e71118267f93",
+          "id": "dbea654f-a464-49e2-9af6-3b79501dc617",
           "name": "slow",
           "request": {
             "url": {
@@ -530,7 +534,7 @@
             },
             {
               "key": "Postman-Token",
-              "value": "fb5f40fb-b186-4ff5-b529-ec820fbc0f36",
+              "value": "45325309-4bf8-4f1b-8714-86b99d9d0810",
               "system": true
             },
             {
@@ -552,7 +556,7 @@
           "method": "GET"
         },
         "response": {
-          "id": "be3e8893-ee21-4c5a-919b-38dfe2bfdcc5",
+          "id": "752eb9c5-7ccf-4f67-bf71-6fd18d0746a9",
           "status": "OK",
           "code": 200,
           "header": [
@@ -562,7 +566,7 @@
             },
             {
               "key": "Date",
-              "value": "Sun, 29 Nov 2026 13:28:42 GMT"
+              "value": "Sun, 29 Nov 2026 15:02:45 GMT"
             },
             {
               "key": "Content-Type",
@@ -587,6 +591,10 @@
             {
               "key": "X-Mock-Scenario",
               "value": "slow"
+            },
+            {
+              "key": "Accept-CH",
+              "value": "Sec-CH-UA-Model, Sec-CH-UA-Form-Factors"
             }
           ],
           "stream": {
@@ -654,22 +662,22 @@
             ]
           },
           "cookie": [],
-          "responseTime": 188,
+          "responseTime": 184,
           "responseSize": 59
         },
-        "id": "7e9d963b-d6bb-4f87-94f4-e71118267f93"
+        "id": "dbea654f-a464-49e2-9af6-3b79501dc617"
       },
       {
         "cursor": {
-          "ref": "b23cd824-4944-4437-aae4-80f01e04e90b",
+          "ref": "3d876fe3-38f9-487a-a076-610173ce38c2",
           "length": 5,
           "cycles": 1,
           "position": 2,
           "iteration": 0,
-          "httpRequestId": "e1b1b032-e6ac-4119-9881-429d733102c7"
+          "httpRequestId": "549f0368-ec10-430c-aa0d-884e7a4b89fa"
         },
         "item": {
-          "id": "0646b3f2-4961-460c-8971-d3066a617735",
+          "id": "77465aa6-1be0-4a9f-84b5-b954265e7162",
           "name": "error-503",
           "request": {
             "url": {
@@ -744,7 +752,7 @@
             },
             {
               "key": "Postman-Token",
-              "value": "101307ff-6924-432b-a950-1605782c635d",
+              "value": "f8587000-ea02-445d-9e2d-a0488e08d3c4",
               "system": true
             },
             {
@@ -766,7 +774,7 @@
           "method": "GET"
         },
         "response": {
-          "id": "319d9a74-8cd6-4ee5-8709-62ea2a0e8b25",
+          "id": "9d567586-2e4b-4b03-abf7-e4094533f05b",
           "status": "Service Unavailable",
           "code": 503,
           "header": [
@@ -776,7 +784,7 @@
             },
             {
               "key": "Date",
-              "value": "Sun, 29 Nov 2026 13:28:42 GMT"
+              "value": "Sun, 29 Nov 2026 15:02:45 GMT"
             },
             {
               "key": "Content-Type",
@@ -797,6 +805,10 @@
             {
               "key": "X-Mock-Scenario",
               "value": "error"
+            },
+            {
+              "key": "Accept-CH",
+              "value": "Sec-CH-UA-Model, Sec-CH-UA-Form-Factors"
             }
           ],
           "stream": {
@@ -879,22 +891,22 @@
             ]
           },
           "cookie": [],
-          "responseTime": 12,
+          "responseTime": 3,
           "responseSize": 74
         },
-        "id": "0646b3f2-4961-460c-8971-d3066a617735"
+        "id": "77465aa6-1be0-4a9f-84b5-b954265e7162"
       },
       {
         "cursor": {
-          "ref": "f108f4db-8069-439b-867c-a814316db44d",
+          "ref": "3ac29049-f596-4fa2-8465-a104c67051e5",
           "length": 5,
           "cycles": 1,
           "position": 3,
           "iteration": 0,
-          "httpRequestId": "1d9ec34e-27d0-4a72-9994-8008cd167e9f"
+          "httpRequestId": "d60cd999-49fe-4017-b55e-7975401e3812"
         },
         "item": {
-          "id": "50ebf82e-f37d-46c7-b770-eb3538da97e9",
+          "id": "afa43ab6-659b-42eb-9346-a74bd8a22b88",
           "name": "rate-limit",
           "request": {
             "url": {
@@ -959,7 +971,7 @@
             },
             {
               "key": "Postman-Token",
-              "value": "e6d9bdba-d463-4166-ac97-2c38a0c1204c",
+              "value": "5c8f791c-83ec-4135-8001-33927741ea97",
               "system": true
             },
             {
@@ -981,7 +993,7 @@
           "method": "GET"
         },
         "response": {
-          "id": "e7ff96e7-18e4-43e9-b74a-854abf1a282f",
+          "id": "608a8d64-4446-42fc-8d31-25a271bbdd3f",
           "status": "Too Many Requests",
           "code": 429,
           "header": [
@@ -991,7 +1003,7 @@
             },
             {
               "key": "Date",
-              "value": "Sun, 29 Nov 2026 13:28:42 GMT"
+              "value": "Sun, 29 Nov 2026 15:02:45 GMT"
             },
             {
               "key": "Content-Type",
@@ -1008,6 +1020,10 @@
             {
               "key": "X-Mock-Api",
               "value": "httpfin"
+            },
+            {
+              "key": "Accept-CH",
+              "value": "Sec-CH-UA-Model, Sec-CH-UA-Form-Factors"
             }
           ],
           "stream": {
@@ -1070,22 +1086,22 @@
             ]
           },
           "cookie": [],
-          "responseTime": 12,
+          "responseTime": 3,
           "responseSize": 54
         },
-        "id": "50ebf82e-f37d-46c7-b770-eb3538da97e9"
+        "id": "afa43ab6-659b-42eb-9346-a74bd8a22b88"
       },
       {
         "cursor": {
-          "ref": "0a6260f9-8107-44db-b5ea-b40722b544c7",
+          "ref": "af66cf58-9168-48fa-9741-29c819f1d8fb",
           "length": 5,
           "cycles": 1,
           "position": 4,
           "iteration": 0,
-          "httpRequestId": "bd1aa55b-1a6c-49fd-adfb-d6f06a76db30"
+          "httpRequestId": "3e044e10-3a8c-4f7f-80f6-3bef79885c81"
         },
         "item": {
-          "id": "a0f6bc82-c279-410a-a117-59cc49bae6fa",
+          "id": "6e5d55fa-2027-4a4e-8c48-4b875fbefb83",
           "name": "echo",
           "request": {
             "url": {
@@ -1150,7 +1166,7 @@
             },
             {
               "key": "Postman-Token",
-              "value": "f78741c2-8ded-46b0-bfea-586821efd6f1",
+              "value": "d8347b85-4ceb-4606-b24b-d5f48096131c",
               "system": true
             },
             {
@@ -1172,7 +1188,7 @@
           "method": "GET"
         },
         "response": {
-          "id": "5c1e5882-bd73-40fe-945f-c900dc87dc23",
+          "id": "f13ba8ba-882d-48bc-afd5-397177205170",
           "status": "OK",
           "code": 200,
           "header": [
@@ -1182,7 +1198,7 @@
             },
             {
               "key": "Date",
-              "value": "Sun, 29 Nov 2026 13:28:42 GMT"
+              "value": "Sun, 29 Nov 2026 15:02:45 GMT"
             },
             {
               "key": "Content-Type",
@@ -1199,6 +1215,10 @@
             {
               "key": "X-Mock-Api",
               "value": "httpfin"
+            },
+            {
+              "key": "Accept-CH",
+              "value": "Sec-CH-UA-Model, Sec-CH-UA-Form-Factors"
             }
           ],
           "stream": {
@@ -1427,10 +1447,10 @@
             ]
           },
           "cookie": [],
-          "responseTime": 14,
+          "responseTime": 3,
           "responseSize": 220
         },
-        "id": "a0f6bc82-c279-410a-a117-59cc49bae6fa"
+        "id": "6e5d55fa-2027-4a4e-8c48-4b875fbefb83"
       }
     ],
     "transfers": {

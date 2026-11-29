@@ -33,6 +33,11 @@ func main() {
 	ingestCounters := ingest.NewCounters()
 	nginxEventHandler := func(c model.Connection) {
 		c.DetectedProfile = fingerprint.ProfileFromUA(c.UserAgent)
+		device := fingerprint.DeviceFromSignals(c.UserAgent, c.Headers)
+		c.DeviceClass = device.Class
+		c.Platform = device.Platform
+		c.DeviceSignal = device.Signal
+		c.DeviceConfidence = device.Confidence
 		diagnosticTracker.Apply(&c)
 		store.Add(c)
 	}

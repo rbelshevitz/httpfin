@@ -129,7 +129,9 @@ func StartUnixDatagramWithCounters(path string, store *model.Store, handler func
 				}
 				continue
 			}
-			event := model.Connection{ID: wire.RequestID, Timestamp: time.Now().UTC(), ClientIP: wire.RemoteAddr, Method: wire.Method, URL: wire.URI, Host: wire.Host, Status: wire.Status, ElapsedMS: requestTimeMillis(wire.RequestTime), Bytes: parseBytes(wire.BytesSent), UserAgent: wire.UserAgent, TLSVersion: wire.TLSVersion, SNI: wire.SNI, ALPN: wire.ALPN, ObservationPoint: "nginx-http-module", SessionID: truncateSession(wire.SessionID), DetectedProfile: fingerprint.ProfileFromUA(wire.UserAgent), UAConsistency: "Unknown", Protocol: valueOr(wire.Protocol, "HTTP"), Headers: safeHeaders(wire.Headers)}
+			headers := safeHeaders(wire.Headers)
+			device := fingerprint.DeviceFromSignals(wire.UserAgent, headers)
+			event := model.Connection{ID: wire.RequestID, Timestamp: time.Now().UTC(), ClientIP: wire.RemoteAddr, Method: wire.Method, URL: wire.URI, Host: wire.Host, Status: wire.Status, ElapsedMS: requestTimeMillis(wire.RequestTime), Bytes: parseBytes(wire.BytesSent), UserAgent: wire.UserAgent, TLSVersion: wire.TLSVersion, SNI: wire.SNI, ALPN: wire.ALPN, ObservationPoint: "nginx-http-module", SessionID: truncateSession(wire.SessionID), DetectedProfile: fingerprint.ProfileFromUA(wire.UserAgent), DeviceClass: device.Class, Platform: device.Platform, DeviceSignal: device.Signal, DeviceConfidence: device.Confidence, UAConsistency: "Unknown", Protocol: valueOr(wire.Protocol, "HTTP"), Headers: headers}
 			if event.ID == "" {
 				event.ID = fmt.Sprintf("nginx-%d", n)
 			}
@@ -179,7 +181,7 @@ func safeHeaders(headers map[string]string) map[string]string {
 		switch key {
 		case "authorization", "cookie", "set-cookie", "x-api-key":
 			result[key] = "[present]"
-		case "host", "content-type", "x-request-id", "x-forwarded-for", "x-forwarded-proto", "x-real-ip":
+		case "host", "content-type", "x-request-id", "x-forwarded-for", "x-forwarded-proto", "x-real-ip", "sec-ch-ua", "sec-ch-ua-mobile", "sec-ch-ua-platform", "sec-ch-ua-model", "sec-ch-ua-form-factors":
 			result[key] = truncateValue(value, 1024)
 		}
 	}

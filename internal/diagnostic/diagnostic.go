@@ -18,6 +18,11 @@ const (
 var observedHeaders = []string{
 	"accept",
 	"content-type",
+	"sec-ch-ua",
+	"sec-ch-ua-mobile",
+	"sec-ch-ua-platform",
+	"sec-ch-ua-model",
+	"sec-ch-ua-form-factors",
 	"host",
 	"x-request-id",
 	"x-forwarded-for",
@@ -130,6 +135,8 @@ func differences(previous, current model.Connection) []model.Difference {
 	compare("alpn", previous.ALPN, current.ALPN)
 	compare("alpn_offered", previous.ALPNOffered, current.ALPNOffered)
 	compare("detected_profile", previous.DetectedProfile, current.DetectedProfile)
+	compare("device_class", previous.DeviceClass, current.DeviceClass)
+	compare("platform", previous.Platform, current.Platform)
 	compare("user_agent", previous.UserAgent, current.UserAgent)
 
 	keys := make(map[string]struct{}, len(previous.Headers)+len(current.Headers))

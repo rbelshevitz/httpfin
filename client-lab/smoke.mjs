@@ -1,4 +1,4 @@
-import { chromium, firefox } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -19,20 +19,21 @@ function record(client, scenario, status, elapsed, requestID, note = '') {
   results.push({ client, scenario, status, elapsed, requestID, note });
 }
 
-async function browserRun(name, browserType, launchOptions = {}) {
+async function browserRun(name, browserType, launchOptions = {}, contextOptions = {}) {
   const browser = await browserType.launch({ headless: true, ...launchOptions });
   try {
     for (const [scenario, path] of scenarios) {
       const requestID = `lab-${name}-${scenario}`;
       const context = await browser.newContext({
         ignoreHTTPSErrors: true,
+        ...contextOptions,
         extraHTTPHeaders: { 'X-Request-ID': requestID },
       });
       await context.route('**/favicon.ico', (route) => route.abort());
       const page = await context.newPage();
       const started = Date.now();
       const response = await page.goto(target + path, { waitUntil: 'domcontentloaded' });
-      record(name, scenario, response?.status() ?? 0, Date.now() - started, requestID);
+      record(name, scenario, response?.status() ?? 0, Date.now() - started, requestID, contextOptions.isMobile ? 'mobile emulation' : '');
       await context.close();
     }
   } finally {
@@ -74,10 +75,10 @@ function postmanRun() {
 function reportHTML() {
   const rows = results.map((r) => {
     const statusClass = r.status >= 500 ? 'bad' : (r.status >= 400 ? 'warn' : 'ok');
-    return `<tr><td class="client">${r.client}</td><td>${r.scenario}</td><td class="${statusClass}">${r.status}</td><td>${r.elapsed} ms</td><td><code>${r.requestID}</code></td></tr>`;
+    return `<tr><td class="client">${r.client}</td><td>${r.note || 'desktop / CLI'}</td><td>${r.scenario}</td><td class="${statusClass}">${r.status}</td><td>${r.elapsed} ms</td><td><code>${r.requestID}</code></td></tr>`;
   }).join('');
   const passed = results.filter((r) => r.status > 0).length;
-  return `<!doctype html><meta charset="utf-8"><title>httpfin client lab</title><style>body{font:14px Arial;margin:32px;color:#18202a}h1{font-size:24px;margin:0 0 6px}.sub{color:#64707d;margin-bottom:22px}.hero{border:1px solid #bfc6cc;padding:16px;margin-bottom:18px}.hero b{font-size:28px;color:#18733d}table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid #dfe3e6;padding:9px}th{font-size:11px;color:#59646e;text-transform:uppercase}.client,code{font-family:ui-monospace,Consolas,monospace}.ok{color:#18733d}.warn{color:#9b6800}.bad{color:#a42f2f}</style><h1>httpfin client lab</h1><div class="sub">Real browser and CLI traffic through the same Nginx ingress</div><div class="hero"><b>${passed}/${results.length}</b> scenarios observed by the runner</div><table><thead><tr><th>Client</th><th>Scenario</th><th>HTTP</th><th>Elapsed</th><th>Request ID</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<!doctype html><meta charset="utf-8"><title>httpfin client lab</title><style>body{font:14px Arial;margin:32px;color:#18202a}h1{font-size:24px;margin:0 0 6px}.sub{color:#64707d;margin-bottom:22px}.hero{border:1px solid #bfc6cc;padding:16px;margin-bottom:18px}.hero b{font-size:28px;color:#18733d}table{border-collapse:collapse;width:100%}th,td{text-align:left;border-bottom:1px solid #dfe3e6;padding:9px}th{font-size:11px;color:#59646e;text-transform:uppercase}.client,code{font-family:ui-monospace,Consolas,monospace}.ok{color:#18733d}.warn{color:#9b6800}.bad{color:#a42f2f}</style><h1>httpfin client lab</h1><div class="sub">Real browser, mobile-emulated and CLI traffic through the same Nginx ingress</div><div class="hero"><b>${passed}/${results.length}</b> scenarios observed by the runner</div><table><thead><tr><th>Client</th><th>Mode</th><th>Scenario</th><th>HTTP</th><th>Elapsed</th><th>Request ID</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 curlRun();
@@ -86,6 +87,30 @@ await browserRun('chromium', chromium);
 await browserRun('chrome', chromium, { channel: 'chrome' });
 await browserRun('edge', chromium, { channel: 'msedge' });
 await browserRun('firefox', firefox);
+await browserRun('android-pixel-emulated', chromium, {}, {
+  userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+  viewport: { width: 412, height: 915 },
+  screen: { width: 412, height: 915 },
+  deviceScaleFactor: 2.625,
+  isMobile: true,
+  hasTouch: true,
+});
+await browserRun('iphone-safari-emulated', webkit, {}, {
+  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+  viewport: { width: 390, height: 844 },
+  screen: { width: 390, height: 844 },
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
+});
+await browserRun('ipad-safari-emulated', webkit, {}, {
+  userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+  viewport: { width: 810, height: 1080 },
+  screen: { width: 810, height: 1080 },
+  deviceScaleFactor: 2,
+  isMobile: true,
+  hasTouch: true,
+});
 writeFileSync(`${artifactDir}/httpfin-client-matrix.html`, reportHTML());
 
 const browser = await chromium.launch({ headless: true });

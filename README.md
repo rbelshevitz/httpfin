@@ -71,6 +71,20 @@ received that”. The Docker client polygon makes the comparison repeatable,
 while the Nginx module lets the same view be used beside a real ingress. The
 profiles and TLS signals are diagnostic evidence, not proof of client identity.
 
+### How mobile clients are detected
+
+Each observation can show a device class (`mobile`, `tablet`, or `desktop`),
+platform, signal source, and confidence. The classifier combines the
+User-Agent with Client Hints: `Sec-CH-UA-Mobile`, `Sec-CH-UA-Platform`, and,
+when a client sends them after `Accept-CH`, `Sec-CH-UA-Model` and
+`Sec-CH-UA-Form-Factors`. For iOS, the User-Agent is usually the main signal;
+Chromium on Android can provide both signal types.
+
+This is diagnostic classification, not proof of physical hardware. A browser
+can spoof its User-Agent, run in emulation, or omit Client Hints. The UI keeps
+the signal source and confidence next to the badge, and conflicting signals are
+marked with low confidence.
+
 ## Do you need the Nginx module?
 
 Use the module when Nginx is the entry point that terminates TLS and proxies
@@ -396,14 +410,16 @@ docker compose --profile client-lab up --build \
 
 The stand contains the built-in `httpfin-mock-api` behind the Nginx TLS
 ingress. The client lab sends the same scenarios through `/app/` using real
-Firefox, Chromium, branded Google Chrome, branded Microsoft Edge, curl over
-HTTP/2, and Newman with a Postman collection. It writes the HTML matrix plus
+Firefox, Chromium, branded Google Chrome, branded Microsoft Edge, emulated
+Android Pixel, iPhone and iPad, curl over HTTP/2, and Newman with a Postman
+collection. It writes the HTML matrix plus
 PNG screenshots to `artifacts/httpfin-client-matrix.html`,
 `artifacts/httpfin-wow-matrix.png`, and `artifacts/httpfin-wow-status.png`.
 
 The image runs on Linux, so real Safari is intentionally not included: Safari
-requires a macOS runner. Playwright WebKit is useful as an additional engine,
-but it is not a drop-in substitute for Safari in a compatibility claim.
+requires a macOS runner. The lab does include iPhone and iPad browser-context
+emulation through Playwright WebKit, clearly labelled as emulation rather than
+physical-device coverage.
 
 The mock routes are deterministic: `catalog` and `echo` return 200,
 `slow?delay_ms=180` adds latency, `error?status=503` returns 503, and
@@ -492,17 +508,25 @@ several real client types on one side of the same Nginx TLS edge and a
 deterministic mock API on the other. The route, responses and request IDs stay
 fixed while the client-visible signals change.
 
-The main overview is the complete client matrix: 30 requests, six client
-types, and the same success, latency, `503` and `429` scenarios. It shows both
-coverage and the outcome of every probe in one frame.
+The main overview is the complete client matrix: the same success, latency,
+`503` and `429` scenarios from CLI, Postman, desktop browsers, and Android,
+iPhone, and iPad mobile emulation. It shows client mode, coverage, and the
+outcome of every probe in one frame.
 
-![Complete httpfin client matrix: 30/30 scenarios through the same ingress](artifacts/httpfin-wow-matrix.png)
+![Complete httpfin client matrix: 45/45 scenarios through the same ingress](artifacts/httpfin-wow-matrix.png)
 
 The runnable matrix is also available as [HTML](artifacts/httpfin-client-matrix.html).
 The companion status-page capture shows how the same traffic appears inside
 httpfin: observed profiles, statuses, timing and TLS/HTTP details.
 
 ![httpfin status page observed at the ingress](artifacts/httpfin-wow-status.png)
+
+The lab runs the same `/app/` scenarios in Firefox, Chromium, Google Chrome,
+Microsoft Edge, emulated Android Pixel, emulated iPhone and emulated iPad via
+Playwright WebKit, plus HTTP/2 `curl` and Newman with the Postman collection.
+The mobile scenarios use browser-context emulation. They make User-Agent,
+touch/mobile signals, Client Hints, and viewport differences reproducible; they
+are not a physical Android or iPhone and do not prove a specific model.
 
 This verifies TLS termination, the Nginx module, event delivery, an application
 request, and reporting. Try it immediately after startup:

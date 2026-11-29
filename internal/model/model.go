@@ -40,6 +40,10 @@ type Connection struct {
 	JA4               string            `json:"ja4"`
 	HTTP2Fingerprint  string            `json:"http2_fingerprint"`
 	DetectedProfile   string            `json:"detected_profile"`
+	DeviceClass       string            `json:"device_class,omitempty"`
+	Platform          string            `json:"platform,omitempty"`
+	DeviceSignal      string            `json:"device_signal,omitempty"`
+	DeviceConfidence  string            `json:"device_confidence,omitempty"`
 	UAConsistency     string            `json:"ua_consistency"`
 	Headers           map[string]string `json:"headers,omitempty"`
 	Diff              []Difference      `json:"diff,omitempty"`

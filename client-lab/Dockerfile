@@ -7,6 +7,6 @@ RUN apt-get update \
 COPY package.json smoke.mjs ./
 COPY postman ./postman
 RUN npm install --omit=dev
-RUN npx playwright install chrome msedge
+RUN npx playwright install chrome msedge webkit
 
 ENTRYPOINT ["node", "/work/smoke.mjs"]

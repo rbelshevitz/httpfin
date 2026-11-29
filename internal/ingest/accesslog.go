@@ -56,6 +56,18 @@ func ParseAccessLog(line []byte) (model.Connection, error) {
 		upstreamStatus = lastStatus(get("upstream_status"))
 	}
 	requestID := truncateValue(get("request_id", "req_id"), maxRequestID)
+	headers := map[string]string{}
+	for name, aliases := range map[string][]string{
+		"sec-ch-ua":              {"sec_ch_ua", "http_sec_ch_ua"},
+		"sec-ch-ua-mobile":       {"sec_ch_ua_mobile", "http_sec_ch_ua_mobile"},
+		"sec-ch-ua-platform":     {"sec_ch_ua_platform", "http_sec_ch_ua_platform"},
+		"sec-ch-ua-model":        {"sec_ch_ua_model", "http_sec_ch_ua_model"},
+		"sec-ch-ua-form-factors": {"sec_ch_ua_form_factors", "http_sec_ch_ua_form_factors"},
+	} {
+		if value := get(aliases...); value != "" {
+			headers[name] = value
+		}
+	}
 	return model.Connection{
 		ID:                requestID,
 		Timestamp:         timestamp,
@@ -85,6 +97,7 @@ func ParseAccessLog(line []byte) (model.Connection, error) {
 		ObservationPoint:  "ingress-access-log",
 		DetectedProfile:   "Unknown",
 		UAConsistency:     "Unknown",
+		Headers:           headers,
 	}, nil
 }
 

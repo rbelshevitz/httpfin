@@ -105,6 +105,8 @@ func writeObservation(w interface{ Write([]byte) (int, error) }, c model.Connect
 		unknown(c.ClientHelloSig), unknown(c.JA3), unknown(c.JA4), unknown(c.HTTP2Fingerprint))
 	fmt.Fprintf(w, "  declared: user_agent=%s profile=%s\n",
 		unknown(fingerprint.Truncate(c.UserAgent, 96)), unknown(c.DetectedProfile))
+	fmt.Fprintf(w, "  device: class=%s platform=%s signal=%s confidence=%s\n",
+		unknown(c.DeviceClass), unknown(c.Platform), unknown(c.DeviceSignal), unknown(c.DeviceConfidence))
 	fmt.Fprintf(w, "  fingerprint_change: %s\n", fingerprintChanges(c, previous))
 }
 

@@ -399,7 +399,8 @@ ngx_http_httpfin_emit(ngx_http_request_t *r, ngx_http_httpfin_ctx_t *ctx,
     ngx_str_t method, uri, host, ua, remote, request_time, bytes_sent,
               protocol, tls_version, sni, alpn, session_id, authorization, cookie,
               content_type, request_id_header, forwarded_for,
-              forwarded_proto;
+              forwarded_proto, sec_ch_ua, sec_ch_ua_mobile,
+              sec_ch_ua_platform, sec_ch_ua_model, sec_ch_ua_form_factors;
     ssize_t n;
 
     if (ngx_http_httpfin_socket == -1 &&
@@ -467,6 +468,21 @@ ngx_http_httpfin_emit(ngx_http_request_t *r, ngx_http_httpfin_ctx_t *ctx,
     ngx_http_httpfin_get_variable(r, &forwarded_proto,
                                   (u_char *) "http_x_forwarded_proto",
                                   sizeof("http_x_forwarded_proto") - 1);
+    ngx_http_httpfin_get_variable(r, &sec_ch_ua,
+                                  (u_char *) "http_sec_ch_ua",
+                                  sizeof("http_sec_ch_ua") - 1);
+    ngx_http_httpfin_get_variable(r, &sec_ch_ua_mobile,
+                                  (u_char *) "http_sec_ch_ua_mobile",
+                                  sizeof("http_sec_ch_ua_mobile") - 1);
+    ngx_http_httpfin_get_variable(r, &sec_ch_ua_platform,
+                                  (u_char *) "http_sec_ch_ua_platform",
+                                  sizeof("http_sec_ch_ua_platform") - 1);
+    ngx_http_httpfin_get_variable(r, &sec_ch_ua_model,
+                                  (u_char *) "http_sec_ch_ua_model",
+                                  sizeof("http_sec_ch_ua_model") - 1);
+    ngx_http_httpfin_get_variable(r, &sec_ch_ua_form_factors,
+                                  (u_char *) "http_sec_ch_ua_form_factors",
+                                  sizeof("http_sec_ch_ua_form_factors") - 1);
     p = event;
     last = event + sizeof(event);
 
@@ -548,6 +564,26 @@ ngx_http_httpfin_emit(ngx_http_request_t *r, ngx_http_httpfin_ctx_t *ctx,
     }
     HTTPFIN_APPEND_LITERAL("\",\"content-type\":\"");
     if (ngx_http_httpfin_json_string(&p, last, &content_type) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"sec-ch-ua\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &sec_ch_ua) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"sec-ch-ua-mobile\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &sec_ch_ua_mobile) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"sec-ch-ua-platform\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &sec_ch_ua_platform) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"sec-ch-ua-model\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &sec_ch_ua_model) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"sec-ch-ua-form-factors\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &sec_ch_ua_form_factors) != NGX_OK) {
         goto oversize;
     }
     HTTPFIN_APPEND_LITERAL("\",\"x-request-id\":\"");
