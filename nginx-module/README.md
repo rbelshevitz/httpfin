@@ -104,6 +104,38 @@ The module must be built against the exact NGINX source/release family used by
 the target binary. `--with-compat` improves compatibility but is not a promise
 across incompatible NGINX builds.
 
+### Prebuilt module matrix
+
+The repository includes a reproducible builder for release artifacts. It builds
+the module inside the same Docker image that contains the matching NGINX binary,
+then records the NGINX build flags and a SHA-256 checksum:
+
+```sh
+./scripts/build-nginx-modules.sh
+./scripts/check-nginx-module-artifacts.sh
+```
+
+By default the matrix covers the supported legacy line `1.28.3`, current stable
+`1.30.8`, and current mainline `1.31.10`. Override it when a distribution
+requires another exact release:
+
+```sh
+NGINX_VERSIONS='1.28.3 1.30.8' ./scripts/build-nginx-modules.sh
+```
+
+Artifacts are placed under `dist/nginx-modules/nginx-VERSION/linux-ARCH/`.
+Build one architecture at a time; use `PLATFORM=linux/amd64` or
+`PLATFORM=linux/arm64` when producing release assets for a specific target.
+Never copy an Alpine/musl module into a glibc NGINX installation, or load a
+module built for a different NGINX build without testing `nginx -t`.
+
+The module itself is covered by this repository's MIT license. A distribution
+that ships NGINX or NGINX-derived artifacts must also preserve the applicable
+NGINX copyright and 2-clause BSD license notices. These are release-packaging
+guidelines, not legal advice; the repository keeps the notice in
+`THIRD_PARTY_NOTICES.md`. Review the final bundle with counsel if it is
+distributed as part of a commercial product.
+
 ```sh
 make check
 make build NGINX_SOURCE=/path/to/nginx-source \

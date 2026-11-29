@@ -7,36 +7,61 @@ import (
 
 // Connection follows a Squid access.log record and appends passive fingerprint signals.
 type Connection struct {
-	ID                string    `json:"id"`
-	Timestamp         time.Time `json:"timestamp"`
-	ElapsedMS         int64     `json:"elapsed_ms"`
-	ClientIP          string    `json:"client_ip"`
-	Method            string    `json:"method"`
-	URL               string    `json:"url"`
-	Host              string    `json:"host,omitempty"`
-	Status            int       `json:"status"`
-	Bytes             int64     `json:"bytes"`
-	UserAgent         string    `json:"user_agent"`
-	Protocol          string    `json:"protocol"`
-	ObservationPoint  string    `json:"observation_point,omitempty"`
-	TLSVersion        string    `json:"tls_version"`
-	ALPN              string    `json:"alpn"`
-	ALPNOffered       string    `json:"alpn_offered,omitempty"`
-	SNI               string    `json:"sni,omitempty"`
-	ClientHelloSig    string    `json:"client_hello_signature,omitempty"`
-	JA3               string    `json:"ja3"`
-	JA4               string    `json:"ja4"`
-	HTTP2Fingerprint  string    `json:"http2_fingerprint"`
-	DetectedProfile   string    `json:"detected_profile"`
-	UAConsistency     string    `json:"ua_consistency"`
+	ID                string            `json:"id"`
+	Timestamp         time.Time         `json:"timestamp"`
+	ElapsedMS         int64             `json:"elapsed_ms"`
+	ClientIP          string            `json:"client_ip"`
+	RemoteAddr        string            `json:"remote_addr,omitempty"`
+	ForwardedFor      string            `json:"forwarded_for,omitempty"`
+	RequestID         string            `json:"request_id,omitempty"`
+	Method            string            `json:"method"`
+	URL               string            `json:"url"`
+	Host              string            `json:"host,omitempty"`
+	Namespace         string            `json:"namespace,omitempty"`
+	IngressName       string            `json:"ingress_name,omitempty"`
+	ServiceName       string            `json:"service_name,omitempty"`
+	ServicePort       string            `json:"service_port,omitempty"`
+	UpstreamName      string            `json:"upstream_name,omitempty"`
+	UpstreamAddr      string            `json:"upstream_addr,omitempty"`
+	UpstreamStatus    int               `json:"upstream_status,omitempty"`
+	UpstreamElapsedMS int64             `json:"upstream_elapsed_ms,omitempty"`
+	Status            int               `json:"status"`
+	Bytes             int64             `json:"bytes"`
+	UserAgent         string            `json:"user_agent"`
+	Protocol          string            `json:"protocol"`
+	ObservationPoint  string            `json:"observation_point,omitempty"`
+	SessionID         string            `json:"session_id,omitempty"`
+	TLSVersion        string            `json:"tls_version"`
+	ALPN              string            `json:"alpn"`
+	ALPNOffered       string            `json:"alpn_offered,omitempty"`
+	SNI               string            `json:"sni,omitempty"`
+	ClientHelloSig    string            `json:"client_hello_signature,omitempty"`
+	JA3               string            `json:"ja3"`
+	JA4               string            `json:"ja4"`
+	HTTP2Fingerprint  string            `json:"http2_fingerprint"`
+	DetectedProfile   string            `json:"detected_profile"`
+	UAConsistency     string            `json:"ua_consistency"`
+	Headers           map[string]string `json:"headers,omitempty"`
+	Diff              []Difference      `json:"diff,omitempty"`
 	// Deprecated compatibility fields. httpfin does not calculate or display
 	// risk/baseline decisions.
-	Risk              string    `json:"risk,omitempty"`
-	ReferenceProfile  string    `json:"reference_profile,omitempty"`
-	ReferenceVersion  string    `json:"reference_version,omitempty"`
-	ReferenceSource   string    `json:"reference_source,omitempty"`
-	BaselineStatus    string    `json:"baseline_status,omitempty"`
-	TLSClientHelloRaw string    `json:"tls_client_hello_raw,omitempty"`
+	Risk              string `json:"risk,omitempty"`
+	ReferenceProfile  string `json:"reference_profile,omitempty"`
+	ReferenceVersion  string `json:"reference_version,omitempty"`
+	ReferenceSource   string `json:"reference_source,omitempty"`
+	BaselineStatus    string `json:"baseline_status,omitempty"`
+	TLSClientHelloRaw string `json:"tls_client_hello_raw,omitempty"`
+}
+
+// Difference describes a change from the previous observation for the same
+// client/host/route key. Values are deliberately sanitized before they reach
+// this model.
+type Difference struct {
+	Field    string `json:"field"`
+	Kind     string `json:"kind"`
+	From     string `json:"from,omitempty"`
+	To       string `json:"to,omitempty"`
+	Severity string `json:"severity"`
 }
 
 type Store struct {
@@ -119,4 +144,19 @@ func (s *Store) List() []Connection {
 		result[i] = s.items[index]
 	}
 	return result
+}
+
+func (s *Store) FindByID(id string) (Connection, bool) {
+	if s == nil || id == "" {
+		return Connection{}, false
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for i := 0; i < s.count; i++ {
+		index := (s.next + s.count - 1 - i) % s.capacity
+		if s.items[index].ID == id {
+			return s.items[index], true
+		}
+	}
+	return Connection{}, false
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"httpfin/internal/diagnostic"
 	"httpfin/internal/fingerprint"
 	"httpfin/internal/model"
 	"httpfin/internal/tlsinspect"
@@ -12,7 +13,7 @@ import (
 	"time"
 )
 
-func requestLogger(next http.Handler, store *model.Store) http.Handler {
+func requestLogger(next http.Handler, store *model.Store, tracker *diagnostic.Tracker) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
 		recorder := &statusWriter{ResponseWriter: w, status: http.StatusOK}
@@ -21,17 +22,18 @@ func requestLogger(next http.Handler, store *model.Store) http.Handler {
 			return
 		}
 		ua := r.UserAgent()
-		c := model.Connection{ID: fmt.Sprintf("http-%d", time.Now().UnixNano()), Timestamp: started.UTC(), ElapsedMS: time.Since(started).Milliseconds(), ClientIP: fingerprint.ClientIP(r), Method: r.Method, URL: r.URL.RequestURI(), Status: recorder.status, Bytes: int64(recorder.bytes), UserAgent: ua, Protocol: r.Proto, ObservationPoint: "go-http", DetectedProfile: fingerprint.ProfileFromUA(ua), UAConsistency: "Unknown"}
+		c := model.Connection{ID: fmt.Sprintf("http-%d", time.Now().UnixNano()), Timestamp: started.UTC(), ElapsedMS: time.Since(started).Milliseconds(), ClientIP: fingerprint.ClientIP(r), Method: r.Method, URL: r.URL.RequestURI(), Host: r.Host, Status: recorder.status, Bytes: int64(recorder.bytes), UserAgent: ua, Protocol: r.Proto, ObservationPoint: "go-http", SessionID: diagnostic.SessionID(r.Header), DetectedProfile: fingerprint.ProfileFromUA(ua), UAConsistency: "Unknown", Headers: diagnostic.Headers(r.Header)}
+		tracker.Apply(&c)
 		store.Add(c)
 	})
 }
 
 // NewTLSHandler is the integration point for an HTTPS listener that terminates TLS in Go.
-func NewTLSHandler(next http.Handler, store *model.Store, observer *tlsinspect.Observer) http.Handler {
+func NewTLSHandler(next http.Handler, store *model.Store, observer *tlsinspect.Observer, tracker *diagnostic.Tracker) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
 		ua := r.UserAgent()
-		c := model.Connection{ID: fmt.Sprintf("tls-%d", time.Now().UnixNano()), Timestamp: started.UTC(), ClientIP: fingerprint.ClientIP(r), Method: r.Method, URL: r.URL.RequestURI(), UserAgent: ua, Protocol: r.Proto, ObservationPoint: "go-tls", DetectedProfile: fingerprint.ProfileFromUA(ua), UAConsistency: "Unknown"}
+		c := model.Connection{ID: fmt.Sprintf("tls-%d", time.Now().UnixNano()), Timestamp: started.UTC(), ClientIP: fingerprint.ClientIP(r), Method: r.Method, URL: r.URL.RequestURI(), Host: r.Host, UserAgent: ua, Protocol: r.Proto, ObservationPoint: "go-tls", SessionID: diagnostic.SessionID(r.Header), DetectedProfile: fingerprint.ProfileFromUA(ua), UAConsistency: "Unknown", Headers: diagnostic.Headers(r.Header)}
 		if r.TLS != nil {
 			c.TLSVersion = fingerprint.TLSVersionName(r.TLS.Version)
 			c.ALPN = r.TLS.NegotiatedProtocol
@@ -42,8 +44,12 @@ func NewTLSHandler(next http.Handler, store *model.Store, observer *tlsinspect.O
 				c.ClientHelloSig = hello.Signature
 			}
 		}
+		tracker.Apply(&c)
 		writer := &captureWriter{ResponseWriter: w, c: &c}
 		next.ServeHTTP(writer, r)
+		if c.Status == 0 {
+			c.Status = http.StatusOK
+		}
 		c.ElapsedMS = time.Since(started).Milliseconds()
 		store.Add(c)
 	})
@@ -52,10 +58,21 @@ func NewTLSHandler(next http.Handler, store *model.Store, observer *tlsinspect.O
 type statusWriter struct {
 	http.ResponseWriter
 	status, bytes int
+	wroteHeader   bool
 }
 
-func (w *statusWriter) WriteHeader(code int) { w.status = code; w.ResponseWriter.WriteHeader(code) }
+func (w *statusWriter) WriteHeader(code int) {
+	if w.wroteHeader {
+		return
+	}
+	w.wroteHeader = true
+	w.status = code
+	w.ResponseWriter.WriteHeader(code)
+}
 func (w *statusWriter) Write(p []byte) (int, error) {
+	if !w.wroteHeader {
+		w.WriteHeader(http.StatusOK)
+	}
 	n, err := w.ResponseWriter.Write(p)
 	w.bytes += n
 	return n, err
@@ -80,6 +97,9 @@ type captureWriter struct {
 }
 
 func (w *captureWriter) WriteHeader(status int) {
+	if w.c.Status != 0 {
+		return
+	}
 	w.c.Status = status
 	w.ResponseWriter.WriteHeader(status)
 }

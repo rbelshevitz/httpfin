@@ -6,7 +6,7 @@
 
 ## Наблюдаемые признаки
 
-- HTTP method, URL, status, elapsed time и bytes — наблюдения access-уровня;
+- метод HTTP, URL, статус, время выполнения и размер в байтах — наблюдения уровня доступа;
 - `User-Agent` заявляется клиентом и легко изменяется;
 - `detected_profile` — эвристика, обычно построенная по User-Agent;
 - версия TLS, negotiated/offered ALPN и SNI доступны только в соответствующей

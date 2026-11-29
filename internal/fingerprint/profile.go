@@ -20,6 +20,8 @@ func ClientIP(r *http.Request) string {
 func ProfileFromUA(ua string) string {
 	lower := strings.ToLower(ua)
 	switch {
+	case strings.Contains(lower, "vivaldi"):
+		return "Vivaldi-like"
 	case strings.Contains(lower, "; wv)") || strings.Contains(lower, "; wv;") || strings.HasSuffix(lower, "; wv"):
 		return "Android WebView-like"
 	case strings.Contains(lower, "samsungbrowser"):
@@ -50,6 +52,10 @@ func ProfileFromUA(ua string) string {
 		return "Firefox iOS-like"
 	case strings.Contains(lower, "crios"):
 		return "Chrome iOS-like"
+	case strings.Contains(lower, "postmanruntime"):
+		return "Postman-like"
+	case strings.Contains(lower, "wget"):
+		return "Wget-like"
 	case strings.Contains(lower, "firefox"):
 		return "Firefox-like"
 	case strings.Contains(lower, "chrome"):
@@ -59,7 +65,7 @@ func ProfileFromUA(ua string) string {
 		return "Chrome-like"
 	case strings.Contains(lower, "safari"):
 		return "Safari-like"
-	case strings.Contains(lower, "curl"), strings.Contains(lower, "python"), strings.Contains(lower, "go-http-client"):
+	case strings.Contains(lower, "curl"), strings.Contains(lower, "python"), strings.Contains(lower, "requests"), strings.Contains(lower, "axios"), strings.Contains(lower, "okhttp"), strings.Contains(lower, "java/"), strings.Contains(lower, "go-http-client"):
 		return "Generic HTTP"
 	default:
 		return "Unknown"

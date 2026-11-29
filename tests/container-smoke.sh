@@ -152,6 +152,32 @@ mock=$(curl -kfsS --resolve inspector.example.test:8443:127.0.0.1 \
 	${curl_http2_args} https://inspector.example.test:8443/app/api/catalog)
 printf '%s\n' "$mock" | grep -Fq 'httpfin-mock-api'
 
+slow=$(curl -kfsS --resolve inspector.example.test:8443:127.0.0.1 \
+	${curl_http2_args} 'https://inspector.example.test:8443/app/api/slow?delay_ms=25')
+printf '%s\n' "$slow" | grep -Fq '"delay_ms":25'
+
+error_status=$(curl -k -sS --resolve inspector.example.test:8443:127.0.0.1 \
+	${curl_http2_args} -o "$load_tmp/mock-error" -w '%{http_code}' \
+	'https://inspector.example.test:8443/app/api/error?status=503')
+[ "$error_status" = "503" ]
+grep -Fq 'Service Unavailable' "$load_tmp/mock-error"
+
+rate_status=$(curl -k -sS --resolve inspector.example.test:8443:127.0.0.1 \
+	${curl_http2_args} -o /dev/null -w '%{http_code}' \
+	https://inspector.example.test:8443/app/api/rate-limit)
+[ "$rate_status" = "429" ]
+
+curl -k -sS --resolve inspector.example.test:8443:127.0.0.1 \
+	${curl_http2_args} -D "$load_tmp/mock-redirect-headers" -o /dev/null \
+	'https://inspector.example.test:8443/app/api/redirect?to=/app/api/catalog'
+grep -Eq '^HTTP/[^ ]+ 307 ' "$load_tmp/mock-redirect-headers"
+grep -Fqi 'location: /app/api/catalog' "$load_tmp/mock-redirect-headers"
+
+echo_body=$(curl -kfsS --resolve inspector.example.test:8443:127.0.0.1 \
+	${curl_http2_args} -H 'X-Request-ID: smoke-17' \
+	https://inspector.example.test:8443/app/api/echo)
+printf '%s\n' "$echo_body" | grep -Fq '"request_id":"smoke-17"'
+
 logs=$($compose logs --no-color httpfin)
 printf '%s\n' "$logs" | grep -Fq '"sni":"inspector.example.test"'
 printf '%s\n' "$logs" | grep -Eq '"alpn":"(h2|http/1.1)"'

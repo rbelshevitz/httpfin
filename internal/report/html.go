@@ -30,6 +30,7 @@ var pageTemplate = template.Must(template.New("report").Funcs(template.FuncMap{
 	"httpStatusClass":     httpStatusClass,
 	"riskClass":           riskClass,
 	"baselineClass":       baselineClass,
+	"profileClass":        profileClass,
 	"shortURL":            shortURL,
 	"transportLabel":      transportLabel,
 	"shortPoint":          shortPoint,
@@ -309,6 +310,31 @@ func baselineClass(value string) string {
 		return "matched"
 	default:
 		return "unknown"
+	}
+}
+
+func profileClass(value string) string {
+	switch strings.ToLower(value) {
+	case "chrome-like", "chrome android-like", "chrome ios-like":
+		return "profile-browser"
+	case "firefox-like", "firefox ios-like":
+		return "profile-firefox"
+	case "safari-like":
+		return "profile-safari"
+	case "edge-like", "edge android-like", "edge ios-like":
+		return "profile-edge"
+	case "opera-like", "opera mobile-like", "samsung internet-like", "yandex browser-like":
+		return "profile-alternate"
+	case "android webview-like", "in-app webview-like":
+		return "profile-webview"
+	case "postman-like", "wget-like":
+		return "profile-tool"
+	case "generic http":
+		return "profile-script"
+	case "unknown", "":
+		return "profile-unknown"
+	default:
+		return "profile-other"
 	}
 }
 

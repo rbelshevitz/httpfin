@@ -1,4 +1,5 @@
 /httpfin
+/dist/
 *.test
 *.out
 .env

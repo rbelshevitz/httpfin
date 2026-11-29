@@ -2,9 +2,7 @@ package ingest
 
 import "sync/atomic"
 
-// Counters describes the lifecycle of events received from the Nginx module.
-// The counters cover the Unix-datagram ingest path only; direct Go HTTP/TLS
-// observations are already stored without passing through this pipeline.
+// Counters describes the lifecycle of events received through an ingest path.
 type Counters struct {
 	received atomic.Uint64
 	decoded  atomic.Uint64
@@ -20,6 +18,27 @@ type CounterSnapshot struct {
 }
 
 func NewCounters() *Counters { return &Counters{} }
+
+func (c *Counters) Received() {
+	if c != nil {
+		c.received.Add(1)
+	}
+}
+func (c *Counters) Decoded() {
+	if c != nil {
+		c.decoded.Add(1)
+	}
+}
+func (c *Counters) Stored() {
+	if c != nil {
+		c.stored.Add(1)
+	}
+}
+func (c *Counters) Dropped() {
+	if c != nil {
+		c.dropped.Add(1)
+	}
+}
 
 func (c *Counters) Snapshot() CounterSnapshot {
 	if c == nil {

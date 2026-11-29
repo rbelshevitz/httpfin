@@ -7,6 +7,8 @@ services:
         ALPINE_VERSION: "3.23"
     environment:
       httpfin_test_endpoint: ${HTTPFIN_TEST_ENDPOINT:-0}
+      httpfin_auth_user: ${HTTPFIN_AUTH_USER:-}
+      httpfin_auth_password: ${HTTPFIN_AUTH_PASSWORD:-}
     ports:
       - "8443:8443"
     healthcheck:
@@ -14,3 +16,22 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    networks:
+      default:
+        aliases:
+          - inspector.example.test
+
+  client-lab:
+    profiles: ["client-lab"]
+    build:
+      context: ./client-lab
+    environment:
+      TARGET_URL: https://inspector.example.test:8443
+      ARTIFACT_DIR: /work/artifacts
+    volumes:
+      - ./artifacts:/work/artifacts
+    depends_on:
+      httpfin:
+        condition: service_healthy
+    init: true
+    ipc: host

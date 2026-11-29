@@ -17,6 +17,27 @@ It turns “works in the browser, fails in the SDK” into a short comparison
 instead of a long argument. Compare browsers, SDKs, proxies, ingress changes,
 and reference traffic from `curl-impersonate` at the same observation point.
 
+## The diagnostic polygon
+
+The included Docker stand is a small, repeatable ingress test polygon. It puts
+several real client types on one side of the same Nginx TLS edge and a
+deterministic mock API on the other. This makes the comparison useful: the
+route, responses and request IDs are held constant while the client-visible
+signals change.
+
+The main overview is the complete client matrix: 30 requests, six client
+types, and the same success, latency, `503` and `429` scenarios. It is the
+most informative screenshot for a README because it shows both coverage and
+the outcome of every probe in one frame.
+
+![Complete httpfin client matrix: 30/30 scenarios through the same ingress](artifacts/httpfin-wow-matrix.png)
+
+The runnable matrix is also available as [HTML](artifacts/httpfin-client-matrix.html).
+The companion status-page capture shows how the same traffic appears inside
+httpfin: observed profiles, statuses, timing and TLS/HTTP details.
+
+![httpfin status page observed at the ingress](artifacts/httpfin-wow-status.png)
+
 ## What httpfin can see
 
 ```mermaid
@@ -53,6 +74,24 @@ That helps separate an API bug from a browser, SDK, proxy, TLS, or Nginx
 change. The same observation is available as JSON, a compact UI, and a report
 that QA, developers, and DevOps can attach to an investigation.
 
+## What makes httpfin different?
+
+`httpfin` is not trying to replace access logs, metrics, or a WAF. Its distinct
+use is a reproducible client comparison at the ingress boundary:
+
+- send the same scenario from real browsers, SDK-style clients, `curl`, or
+  Postman through one edge;
+- compare the declared User-Agent with the client profile and the HTTP/TLS
+  signals that actually reached that edge;
+- see the status, latency, route, response size, and changes from the previous
+  observation together, with a request ID that can be followed into the
+  report.
+
+That closes the gap between “the client says it sent this” and “the API edge
+received that”. The Docker client polygon makes the comparison repeatable,
+while the Nginx module lets the same view be used beside a real ingress. The
+profiles and TLS signals are diagnostic evidence, not proof of client identity.
+
 ## Do you need the Nginx module?
 
 Use the module when Nginx is the entry point that terminates TLS and proxies
@@ -83,6 +122,58 @@ httpfin_addr=127.0.0.1:8080 \
 httpfin_socket=/run/httpfin/events.sock \
 go run ./cmd/httpfin
 ```
+
+When the dashboard or API is exposed beyond loopback, protect it with Basic
+Auth. `/healthz` remains public for probes:
+
+```bash
+httpfin_auth_user=operator \
+httpfin_auth_password='use-a-long-secret' \
+httpfin_addr=127.0.0.1:8080 \
+go run ./cmd/httpfin
+```
+
+Use HTTPS or a private network for the collector; Basic Auth is not a
+replacement for transport encryption.
+
+The variable names are `httpfin_auth_user` and `httpfin_auth_password`. For
+Docker Compose, put the values in a local `.env` file next to
+`docker-compose.yml` (do not commit it):
+
+```dotenv
+HTTPFIN_AUTH_USER=operator
+HTTPFIN_AUTH_PASSWORD=replace-with-a-long-random-password
+```
+
+Then start the container normally:
+
+```bash
+docker compose up -d --build
+```
+
+Check the protected API with:
+
+```bash
+curl -k -i https://inspector.example.test:8443/api/connections
+curl -k -u 'operator:replace-with-a-long-random-password' \
+  https://inspector.example.test:8443/api/connections
+curl -k -i https://inspector.example.test:8443/healthz
+```
+
+The expected status codes are `401`, `200`, and `204` respectively. For a
+systemd installation, set the same two lowercase variables in
+`/etc/httpfin/httpfin.env` and restart `httpfin`.
+
+To keep one troubleshooting run separate from ordinary traffic, add a
+diagnostic session header to the requests:
+
+```bash
+curl -k -H 'X-Httpfin-Session: incident-17' \
+  https://inspector.example.test:8443/api/catalog
+```
+
+The session ID is shown in the observation and makes the previous-request diff
+compare only requests from the same session. It is a label, not a secret.
 
 Before starting it, create `/run/httpfin` and grant the Nginx worker access to
 the socket. Ready-to-use systemd unit and environment files are in
@@ -151,6 +242,7 @@ Verify that the request reached the collector and save reports:
 curl -fsS http://127.0.0.1:8080/healthz
 curl -fsS http://127.0.0.1:8080/api/ingest
 curl -fsS http://127.0.0.1:8080/api/connections
+curl -fsS http://127.0.0.1:8080/api/connections/<request-id>
 curl -fsS http://127.0.0.1:8080/api/report > httpfin-report.txt
 curl -fsS http://127.0.0.1:8080/report > httpfin-report.html
 ```
@@ -161,10 +253,25 @@ aggregated snapshot at `/api/snapshot`, and live events at `/events` (SSE).
 The dashboard shows recent observations, the detection point, transport
 evidence, and details for the selected record.
 
-`/api/ingest` exposes the Nginx-to-Go pipeline counters. `received` is the
-number of datagrams read, `decoded` is valid JSON, `stored` reached the
-collector store, and `dropped` was rejected as malformed or invalid. These
-counters describe telemetry delivery.
+In live mode, opening a row loads its complete observation with
+`GET /api/connections/{request-id}`; the static HTML export remains
+self-contained.
+
+`GET /api/ingest` exposes the ingest pipeline counters. `received` is the
+number of events read, `decoded` is valid JSON, `stored` reached the collector
+store, and `dropped` was rejected as malformed or invalid. These counters
+describe telemetry delivery.
+
+For ingress-nginx, send its JSON `log-format-upstream` records to the same
+endpoint. One POST may contain one JSON object or newline-delimited JSON:
+
+```bash
+printf '%s\n' '{"time":"2026-11-29T12:04:05Z","remote_addr":"203.0.113.8","request_id":"req-17","method":"GET","path":"/v1/orders","host":"api.example.com","status":200,"request_time":0.042,"upstream_response_time":0.038,"upstream_status":200,"upstream_addr":"10.42.1.17:8080","namespace":"payments","ingress_name":"api-ingress","service_name":"orders-api","user_agent":"curl/8.7.1"}' | curl -fsS http://127.0.0.1:8080/api/ingest --data-binary @-
+```
+
+The normalized observation keeps the client, ingress route, Kubernetes
+service, upstream and request ID together. The endpoint accepts access-log
+telemetry; it does not query the Kubernetes API.
 
 By default the collector listens only on `127.0.0.1:8080` and keeps a bounded
 number of recent observations in memory.
@@ -180,6 +287,58 @@ traffic proxying:
 go run ./cmd/httpfin
 curl -v http://127.0.0.1:8080/healthz
 ```
+
+### Demo mock API and smoke scenarios
+
+The Docker image includes a deterministic mock backend behind `/app/`. It is
+useful for demos and ingress smoke tests because latency, status codes and
+payload size are explicit query parameters rather than random failures:
+
+```bash
+curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+  'https://inspector.example.test:8443/app/api/catalog'
+curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+  'https://inspector.example.test:8443/app/api/slow?delay_ms=250'
+curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+  'https://inspector.example.test:8443/app/api/error?status=503'
+curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+  'https://inspector.example.test:8443/app/api/rate-limit'
+curl -k --resolve inspector.example.test:8443:127.0.0.1 \
+  -H 'X-Request-ID: demo-17' \
+  'https://inspector.example.test:8443/app/api/echo'
+```
+
+Available training routes are `catalog`, `orders`, `slow`, `error`,
+`rate-limit`, `large`, `redirect` and `echo`. Delay is limited to 5 seconds,
+payload size to 1 MiB, and the echo endpoint deliberately excludes secrets
+such as `Authorization` and `Cookie`. The same checks run in
+`tests/container-smoke.sh`.
+
+### Client lab: browser and API-client matrix
+
+For a repeatable demo with real client traffic, enable the optional Compose
+profile:
+
+```bash
+docker compose --profile client-lab up --build \
+  --abort-on-container-exit --exit-code-from client-lab
+```
+
+The stand contains the built-in `httpfin-mock-api` behind the Nginx TLS
+ingress. The client lab sends the same scenarios through `/app/` using real
+Firefox, Chromium, branded Google Chrome, branded Microsoft Edge, curl over
+HTTP/2, and Newman with a Postman collection. It writes the HTML matrix plus
+PNG screenshots to `artifacts/httpfin-client-matrix.html`,
+`artifacts/httpfin-wow-matrix.png`, and `artifacts/httpfin-wow-status.png`.
+
+The image runs on Linux, so real Safari is intentionally not included: Safari
+requires a macOS runner. Playwright WebKit is useful as an additional engine,
+but it is not a drop-in substitute for Safari in a compatibility claim.
+
+The mock routes are deterministic: `catalog` and `echo` return 200,
+`slow?delay_ms=180` adds latency, `error?status=503` returns 503, and
+`rate-limit` returns 429. Each client uses a distinct `X-Request-ID`, so the
+result can be followed from the client matrix to the httpfin observation.
 
 ## Main deployment
 

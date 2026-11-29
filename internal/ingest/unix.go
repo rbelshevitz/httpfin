@@ -3,12 +3,14 @@ package ingest
 import (
 	"encoding/json"
 	"fmt"
+	"httpfin/internal/fingerprint"
 	"httpfin/internal/model"
 	"log"
 	"net"
 	"os"
 	"os/user"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -19,20 +21,22 @@ const (
 )
 
 type nginxEvent struct {
-	Version     int    `json:"version"`
-	RequestID   string `json:"request_id"`
-	Method      string `json:"method"`
-	URI         string `json:"uri"`
-	Host        string `json:"host"`
-	UserAgent   string `json:"user_agent"`
-	RemoteAddr  string `json:"remote_addr"`
-	Status      int    `json:"status"`
-	RequestTime string `json:"request_time"`
-	BytesSent   string `json:"bytes_sent"`
-	Protocol    string `json:"protocol"`
-	TLSVersion  string `json:"tls_version"`
-	SNI         string `json:"sni"`
-	ALPN        string `json:"alpn"`
+	Version     int               `json:"version"`
+	RequestID   string            `json:"request_id"`
+	Method      string            `json:"method"`
+	URI         string            `json:"uri"`
+	Host        string            `json:"host"`
+	UserAgent   string            `json:"user_agent"`
+	RemoteAddr  string            `json:"remote_addr"`
+	Status      int               `json:"status"`
+	RequestTime string            `json:"request_time"`
+	BytesSent   string            `json:"bytes_sent"`
+	Protocol    string            `json:"protocol"`
+	TLSVersion  string            `json:"tls_version"`
+	SNI         string            `json:"sni"`
+	ALPN        string            `json:"alpn"`
+	SessionID   string            `json:"session_id"`
+	Headers     map[string]string `json:"headers"`
 }
 
 // StartUnixDatagram consumes compact JSON events from an Nginx module.
@@ -125,7 +129,7 @@ func StartUnixDatagramWithCounters(path string, store *model.Store, handler func
 				}
 				continue
 			}
-			event := model.Connection{ID: wire.RequestID, Timestamp: time.Now().UTC(), ClientIP: wire.RemoteAddr, Method: wire.Method, URL: wire.URI, Host: wire.Host, Status: wire.Status, ElapsedMS: requestTimeMillis(wire.RequestTime), Bytes: parseBytes(wire.BytesSent), UserAgent: wire.UserAgent, TLSVersion: wire.TLSVersion, SNI: wire.SNI, ALPN: wire.ALPN, ObservationPoint: "nginx-http-module", DetectedProfile: "Unknown", UAConsistency: "Unknown", Protocol: valueOr(wire.Protocol, "HTTP")}
+			event := model.Connection{ID: wire.RequestID, Timestamp: time.Now().UTC(), ClientIP: wire.RemoteAddr, Method: wire.Method, URL: wire.URI, Host: wire.Host, Status: wire.Status, ElapsedMS: requestTimeMillis(wire.RequestTime), Bytes: parseBytes(wire.BytesSent), UserAgent: wire.UserAgent, TLSVersion: wire.TLSVersion, SNI: wire.SNI, ALPN: wire.ALPN, ObservationPoint: "nginx-http-module", SessionID: truncateSession(wire.SessionID), DetectedProfile: fingerprint.ProfileFromUA(wire.UserAgent), UAConsistency: "Unknown", Protocol: valueOr(wire.Protocol, "HTTP"), Headers: safeHeaders(wire.Headers)}
 			if event.ID == "" {
 				event.ID = fmt.Sprintf("nginx-%d", n)
 			}
@@ -139,7 +143,50 @@ func StartUnixDatagramWithCounters(path string, store *model.Store, handler func
 			}
 		}
 	}()
-	return func() { close(stop); _ = conn.Close(); _ = os.Remove(path) }, healthy.Load, nil
+	var stopOnce sync.Once
+	return func() {
+		stopOnce.Do(func() {
+			close(stop)
+			_ = conn.Close()
+			_ = os.Remove(path)
+		})
+	}, healthy.Load, nil
+}
+
+func truncateSession(value string) string {
+	return truncateValue(value, 128)
+}
+
+func truncateValue(value string, max int) string {
+	if len(value) <= max {
+		return value
+	}
+	if max <= 3 {
+		return value[:max]
+	}
+	return value[:max-3] + "..."
+}
+
+func safeHeaders(headers map[string]string) map[string]string {
+	if len(headers) == 0 {
+		return nil
+	}
+	result := make(map[string]string, len(headers))
+	for key, value := range headers {
+		if value == "" {
+			continue
+		}
+		switch key {
+		case "authorization", "cookie", "set-cookie", "x-api-key":
+			result[key] = "[present]"
+		case "host", "content-type", "x-request-id", "x-forwarded-for", "x-forwarded-proto", "x-real-ip":
+			result[key] = truncateValue(value, 1024)
+		}
+	}
+	if len(result) == 0 {
+		return nil
+	}
+	return result
 }
 
 func lookupGroupID(group string) (int, error) {
@@ -164,7 +211,19 @@ func validEvent(w nginxEvent) bool {
 		len(w.RemoteAddr) <= maxField && len(w.TLSVersion) <= maxField &&
 		len(w.RequestTime) <= maxField && len(w.BytesSent) <= maxField &&
 		len(w.Protocol) <= maxField && len(w.SNI) <= maxField &&
-		len(w.ALPN) <= maxField
+		len(w.ALPN) <= maxField && validHeaders(w.Headers)
+}
+
+func validHeaders(headers map[string]string) bool {
+	if len(headers) > 32 {
+		return false
+	}
+	for key, value := range headers {
+		if len(key) == 0 || len(key) > 128 || len(value) > maxField {
+			return false
+		}
+	}
+	return true
 }
 
 func requestTimeMillis(value string) int64 {

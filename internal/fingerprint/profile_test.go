@@ -21,6 +21,10 @@ func TestProfileFromUADistinguishesCommonBrowsers(t *testing.T) {
 		{"webview", "Mozilla/5.0 (Linux; Android 14; Pixel) AppleWebKit/537.36 Version/4.0 Chrome/122.0.0.0 Mobile Safari/537.36; wv", "Android WebView-like"},
 		{"yandex", "Mozilla/5.0 Android Chrome/122.0.0.0 YaBrowser/24.1 Mobile Safari/537.36", "Yandex Browser-like"},
 		{"uc", "Mozilla/5.0 Android UCBrowser/15.0 Mobile Safari/537.36", "UC Browser-like"},
+		{"vivaldi", "Mozilla/5.0 Chrome/122.0.0.0 Safari/537.36 Vivaldi/6.6.0.0", "Vivaldi-like"},
+		{"postman", "PostmanRuntime/7.39.1", "Postman-like"},
+		{"wget", "Wget/1.21.4", "Wget-like"},
+		{"python-requests", "python-requests/2.32.3", "Generic HTTP"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

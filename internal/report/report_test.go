@@ -77,7 +77,7 @@ func TestWriteBoundsLongDiagnosticFields(t *testing.T) {
 }
 
 func TestWriteHTMLUsesSnapshotForStaticAndLiveViews(t *testing.T) {
-	snapshot := BuildSnapshot([]model.Connection{{ID: "one", ClientIP: "203.0.113.4", Status: 200}}, time.Unix(10, 0))
+	snapshot := BuildSnapshot([]model.Connection{{ID: "one", ClientIP: "203.0.113.4", Status: 200, SessionID: "incident-17", Diff: []model.Difference{{Field: "headers.authorization", Kind: "missing", From: "[present]", Severity: "warning"}}}}, time.Unix(10, 0))
 	static := httptest.NewRecorder()
 	WriteHTML(static, snapshot, false)
 	if static.Code != 200 || !strings.Contains(static.Body.String(), "httpfin — observations") || strings.Contains(static.Body.String(), "EventSource") || strings.Contains(static.Body.String(), "data:font/woff2;base64,") {
@@ -87,12 +87,20 @@ func TestWriteHTMLUsesSnapshotForStaticAndLiveViews(t *testing.T) {
 		t.Fatalf("unexpected HTML disposition: %q", got)
 	}
 	page := static.Body.String()
+	if !strings.Contains(page, "headers.authorization") || !strings.Contains(page, "missing [present]") {
+		t.Fatalf("static HTML omitted diagnostic diff: %s", page)
+	}
+	for _, expected := range []string{"Changes", "Session", "incident-17", "change-count", "row-filter", "status-filter", "changes-filter"} {
+		if !strings.Contains(page, expected) {
+			t.Fatalf("status page omitted %q", expected)
+		}
+	}
 	if strings.Contains(page, "<th>Risk</th>") || strings.Contains(page, "<th>Baseline</th>") || strings.Contains(page, `class="legend-term">Baseline`) || strings.Contains(page, "<b>baseline</b>") {
 		t.Fatalf("status page contains removed classification fields: risk=%v baseline=%v legend=%v detail=%v", strings.Contains(page, "<th>Risk</th>"), strings.Contains(page, "<th>Baseline</th>"), strings.Contains(page, `class="legend-term">Baseline`), strings.Contains(page, "<b>baseline</b>"))
 	}
 	live := httptest.NewRecorder()
 	WriteHTML(live, snapshot, true)
-	if !strings.Contains(live.Body.String(), "new EventSource('/events')") || !strings.Contains(live.Body.String(), "api/snapshot") || !strings.Contains(live.Body.String(), "jQuery v3.7.1") || !strings.Contains(live.Body.String(), "$.getJSON") {
+	if !strings.Contains(live.Body.String(), "new EventSource('/events')") || !strings.Contains(live.Body.String(), "api/snapshot") || !strings.Contains(live.Body.String(), "api/connections/") || !strings.Contains(live.Body.String(), "jQuery v3.7.1") || !strings.Contains(live.Body.String(), "fetch('/api/snapshot'") {
 		t.Fatalf("live HTML is missing canonical refresh wiring")
 	}
 }

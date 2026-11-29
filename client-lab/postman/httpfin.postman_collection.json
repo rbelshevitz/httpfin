@@ -1,0 +1,14 @@
+{
+  "info": {
+    "name": "httpfin demo client matrix",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{"key": "baseUrl", "value": "https://inspector.example.test:8443"}],
+  "item": [
+    {"name": "catalog", "request": {"method": "GET", "header": [{"key": "X-Request-ID", "value": "lab-postman-catalog"}], "url": {"raw": "{{baseUrl}}/app/api/catalog", "host": ["{{baseUrl}}"], "path": ["app", "api", "catalog"]}}},
+    {"name": "slow", "request": {"method": "GET", "header": [{"key": "X-Request-ID", "value": "lab-postman-slow"}], "url": {"raw": "{{baseUrl}}/app/api/slow?delay_ms=180", "host": ["{{baseUrl}}"], "path": ["app", "api", "slow"], "query": [{"key": "delay_ms", "value": "180"}]}}},
+    {"name": "error-503", "request": {"method": "GET", "header": [{"key": "X-Request-ID", "value": "lab-postman-error-503"}], "url": {"raw": "{{baseUrl}}/app/api/error?status=503", "host": ["{{baseUrl}}"], "path": ["app", "api", "error"], "query": [{"key": "status", "value": "503"}]}}},
+    {"name": "rate-limit", "request": {"method": "GET", "header": [{"key": "X-Request-ID", "value": "lab-postman-rate-limit"}], "url": {"raw": "{{baseUrl}}/app/api/rate-limit", "host": ["{{baseUrl}}"], "path": ["app", "api", "rate-limit"]}}},
+    {"name": "echo", "request": {"method": "GET", "header": [{"key": "X-Request-ID", "value": "lab-postman-echo"}], "url": {"raw": "{{baseUrl}}/app/api/echo", "host": ["{{baseUrl}}"], "path": ["app", "api", "echo"]}}}
+  ]
+}

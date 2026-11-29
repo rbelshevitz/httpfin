@@ -364,11 +364,24 @@ ngx_http_httpfin_var_status(ngx_http_request_t *r,
     ngx_http_variable_value_t *v, uintptr_t data)
 {
     ngx_http_httpfin_ctx_t *ctx;
+    ngx_http_httpfin_main_conf_t *mcf;
     (void) data;
     ctx = ngx_http_get_module_ctx(r, ngx_http_httpfin_module);
     if (ctx == NULL) {
         v->not_found = 1;
         return NGX_OK;
+    }
+    /*
+     * Access-log variables can be evaluated before handlers registered in
+     * NGX_HTTP_LOG_PHASE. Emit lazily here so the handoff status and the
+     * datagram describe the same request. The log-phase handler remains as a
+     * fallback for configurations that do not reference this variable.
+     */
+    if (ctx->handoff_status.len == sizeof("not_sent") - 1 &&
+        ngx_strncmp(ctx->handoff_status.data, "not_sent",
+                    sizeof("not_sent") - 1) == 0) {
+        mcf = ngx_http_get_module_main_conf(r, ngx_http_httpfin_module);
+        (void) ngx_http_httpfin_emit(r, ctx, mcf);
     }
     v->data = ctx->handoff_status.data;
     v->len = ctx->handoff_status.len;
@@ -384,7 +397,9 @@ ngx_http_httpfin_emit(ngx_http_request_t *r, ngx_http_httpfin_ctx_t *ctx,
     u_char event[httpfin_max_event], *p, *last;
     u_char status[NGX_INT_T_LEN], *status_end;
     ngx_str_t method, uri, host, ua, remote, request_time, bytes_sent,
-              protocol, tls_version, sni, alpn;
+              protocol, tls_version, sni, alpn, session_id, authorization, cookie,
+              content_type, request_id_header, forwarded_for,
+              forwarded_proto;
     ssize_t n;
 
     if (ngx_http_httpfin_socket == -1 &&
@@ -422,6 +437,36 @@ ngx_http_httpfin_emit(ngx_http_request_t *r, ngx_http_httpfin_ctx_t *ctx,
     ngx_http_httpfin_get_variable(r, &alpn,
                                   (u_char *) "ssl_alpn_protocol",
                                   sizeof("ssl_alpn_protocol") - 1);
+    ngx_http_httpfin_get_variable(r, &session_id,
+                                  (u_char *) "http_x_httpfin_session",
+                                  sizeof("http_x_httpfin_session") - 1);
+    ngx_str_null(&authorization);
+    ngx_str_null(&cookie);
+    {
+        ngx_str_t raw;
+        ngx_http_httpfin_get_variable(r, &raw, (u_char *) "http_authorization",
+                                      sizeof("http_authorization") - 1);
+        if (raw.len != 0) {
+            ngx_str_set(&authorization, "[present]");
+        }
+        ngx_http_httpfin_get_variable(r, &raw, (u_char *) "http_cookie",
+                                      sizeof("http_cookie") - 1);
+        if (raw.len != 0) {
+            ngx_str_set(&cookie, "[present]");
+        }
+    }
+    ngx_http_httpfin_get_variable(r, &content_type,
+                                  (u_char *) "http_content_type",
+                                  sizeof("http_content_type") - 1);
+    ngx_http_httpfin_get_variable(r, &request_id_header,
+                                  (u_char *) "http_x_request_id",
+                                  sizeof("http_x_request_id") - 1);
+    ngx_http_httpfin_get_variable(r, &forwarded_for,
+                                  (u_char *) "http_x_forwarded_for",
+                                  sizeof("http_x_forwarded_for") - 1);
+    ngx_http_httpfin_get_variable(r, &forwarded_proto,
+                                  (u_char *) "http_x_forwarded_proto",
+                                  sizeof("http_x_forwarded_proto") - 1);
     p = event;
     last = event + sizeof(event);
 
@@ -488,7 +533,36 @@ ngx_http_httpfin_emit(ngx_http_request_t *r, ngx_http_httpfin_ctx_t *ctx,
     if (ngx_http_httpfin_json_string(&p, last, &alpn) != NGX_OK) {
         goto oversize;
     }
-    HTTPFIN_APPEND_LITERAL("\"}\n");
+    HTTPFIN_APPEND_LITERAL("\",\"session_id\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &session_id) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"headers\":{");
+    HTTPFIN_APPEND_LITERAL("\"authorization\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &authorization) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"cookie\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &cookie) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"content-type\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &content_type) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"x-request-id\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &request_id_header) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"x-forwarded-for\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &forwarded_for) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\",\"x-forwarded-proto\":\"");
+    if (ngx_http_httpfin_json_string(&p, last, &forwarded_proto) != NGX_OK) {
+        goto oversize;
+    }
+    HTTPFIN_APPEND_LITERAL("\"}}\n");
 
 #undef HTTPFIN_APPEND_LITERAL
 
